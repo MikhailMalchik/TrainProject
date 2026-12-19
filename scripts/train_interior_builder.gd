@@ -19,8 +19,6 @@ var upper_turret_pivot: Node3D
 var upper_turret_barrels: Node3D
 var upper_turret_label: Label3D
 var upper_shutter_front: Node3D
-var upper_shutter_left: Node3D
-var upper_shutter_right: Node3D
 var upper_searchlight_spot: SpotLight3D
 var upper_searchlight_switch_mesh: MeshInstance3D
 var upper_muzzle_light: OmniLight3D
@@ -205,16 +203,18 @@ func _build_car_shell(z_start: float, z_end: float, width: float, height: float,
 	# Пол
 	_add_box(self, Vector3(0, -0.1, cz), Vector3(width, 0.2, length), mat_floor, true)
 
-	# Потолок (если есть люк под трап на 2-й ярус — оставляем вырез X = +1.15..+2.7, Z = 22.0..27.2)
+	# Потолок (если есть люк под трап внутрь бронекупола — вырез X = +0.50..+1.40, Z = 23.3..25.9)
 	if not has_stair_hatch:
 		_add_box(self, Vector3(0, height + 0.1, cz), Vector3(width, 0.2, length), mat_steel_dark, true)
 	else:
-		# Передняя плита потолка (Z = 20.0..22.0)
-		_add_box(self, Vector3(0.0, height + 0.1, 21.0), Vector3(width, 0.2, 2.0), mat_steel_dark, true)
-		# Задняя плита потолка (Z = 27.2..38.0)
-		_add_box(self, Vector3(0.0, height + 0.1, 32.6), Vector3(width, 0.2, 10.8), mat_steel_dark, true)
-		# Левая плита рядом с люком трапа (X = -2.7..+1.15, Z = 22.0..27.2)
-		_add_box(self, Vector3(-0.775, height + 0.1, 24.6), Vector3(3.85, 0.2, 5.2), mat_steel_dark, true)
+		# Передняя плита (Z = 20.0..23.3)
+		_add_box(self, Vector3(0.0, height + 0.1, 21.65), Vector3(width, 0.2, 3.3), mat_steel_dark, true)
+		# Задняя плита (Z = 25.9..38.0)
+		_add_box(self, Vector3(0.0, height + 0.1, 31.95), Vector3(width, 0.2, 12.1), mat_steel_dark, true)
+		# Левая плита рядом с люком (X = -2.7..+0.50, Z = 23.3..25.9)
+		_add_box(self, Vector3(-1.1, height + 0.1, 24.6), Vector3(3.2, 0.2, 2.6), mat_steel_dark, true)
+		# Правая плита рядом с люком (X = +1.40..+2.7, Z = 23.3..25.9)
+		_add_box(self, Vector3(2.05, height + 0.1, 24.6), Vector3(1.3, 0.2, 2.6), mat_steel_dark, true)
 
 	# Глухие боковые бронестены
 	_add_box(self, Vector3(-width * 0.5 - 0.12, height * 0.5, cz), Vector3(0.24, height, length), mat_steel_dark, true)
@@ -223,21 +223,18 @@ func _build_car_shell(z_start: float, z_end: float, width: float, height: float,
 	# Массивные стальные шпангоуты (рёбра жёсткости) каждые 4 м
 	var rz := z_start + 2.0
 	while rz < z_end - 0.5:
-		var in_hatch := has_stair_hatch and rz >= 21.5 and rz <= 27.6
+		var in_hatch := has_stair_hatch and rz >= 23.0 and rz <= 26.6
 		if not in_hatch:
 			_add_box(self, Vector3(0, height - 0.1, rz), Vector3(width, 0.18, 0.18), mat_steel_rib, false)
-			_add_box(self, Vector3(width * 0.5 - 0.08, height * 0.5, rz), Vector3(0.16, height, 0.18), mat_steel_rib, false)
 		else:
-			_add_box(self, Vector3(-0.775, height - 0.1, rz), Vector3(3.85, 0.18, 0.18), mat_steel_rib, false)
+			_add_box(self, Vector3(-1.075, height - 0.1, rz), Vector3(3.25, 0.18, 0.18), mat_steel_rib, false)
 		_add_box(self, Vector3(-width * 0.5 + 0.08, height * 0.5, rz), Vector3(0.16, height, 0.18), mat_steel_rib, false)
+		_add_box(self, Vector3(width * 0.5 - 0.08, height * 0.5, rz), Vector3(0.16, height, 0.18), mat_steel_rib, false)
 		rz += 4.0
 
 	# Медные паровые магистрали под потолком
 	_add_box(self, Vector3(-width * 0.5 + 0.35, height - 0.35, cz), Vector3(0.12, 0.12, length - 0.2), mat_copper, false)
-	if not has_stair_hatch:
-		_add_box(self, Vector3(width * 0.5 - 0.35, height - 0.35, cz), Vector3(0.12, 0.12, length - 0.2), mat_copper, false)
-	else:
-		_add_box(self, Vector3(width * 0.5 - 0.35, height - 0.35, 32.7), Vector3(0.12, 0.12, 10.4), mat_copper, false)
+	_add_box(self, Vector3(width * 0.5 - 0.35, height - 0.35, cz), Vector3(0.12, 0.12, length - 0.2), mat_copper, false)
 
 
 func _build_bulkhead(z_pos: float, width: float, height: float, door_width: float = 1.5, label_front: String = "", label_back: String = "") -> void:
@@ -492,10 +489,10 @@ func _build_zone3_engine_workshop() -> void:
 func _build_zone4_turret_post() -> void:
 	# Центральный кольцевой погон нижней башни под потолком и пост наводчика
 	turret_ring = Node3D.new()
-	turret_ring.position = Vector3(-0.4, 2.6, 23.8)
+	turret_ring.position = Vector3(-1.1, 2.6, 23.6)
 	add_child(turret_ring)
-	_add_box(turret_ring, Vector3(0, 0.35, 0), Vector3(2.0, 0.45, 2.0), mat_steel_mid, false)
-	_add_box(turret_ring, Vector3(0, -0.35, -0.35), Vector3(0.24, 0.95, 0.24), mat_brass, false) # Перископ
+	_add_box(turret_ring, Vector3(0, 0.35, 0), Vector3(1.6, 0.45, 1.6), mat_steel_mid, false)
+	_add_box(turret_ring, Vector3(0, -0.35, -0.3), Vector3(0.24, 0.95, 0.24), mat_brass, false) # Перископ
 
 	# Пульт наведения и спуска нижнего орудия (слева)
 	_add_box(self, Vector3(-1.8, 0.55, 23.6), Vector3(1.2, 1.1, 2.2), mat_steel_dark, true)
@@ -528,169 +525,177 @@ func _build_zone4_turret_post() -> void:
 
 
 # ==============================================================================
-# 2-Й ЯРУС: ТРАП И ВЕРХНЯЯ БРОНИРОВАННАЯ ОРУДИЙНАЯ БАШНЯ (Y = 3.6..6.6, Z = 20..28.8)
+# 2-Й ЯРУС: ТРАП И ВРАЩАЮЩИЙСЯ НА 360° БРОНЕКУПОЛ С ПУШКОЙ (центр X=0, Z=24.5, Y=3.6)
 # ==============================================================================
 func _build_upper_turret_deck() -> void:
 	var deck_y := 3.6
-	var upper_h := 3.0
-	var roof_y := deck_y + upper_h
+	var dome_center := Vector3(0.0, deck_y, 24.5)
+	var dome_r := 2.62
 
-	# --- 1. СТАЛЬНОЙ ТРАП С 1-ГО НА 2-Й ЯРУС (справа: X = 1.92, Z = 27.8 -> 22.2) ---
-	var run_z := 5.6
+	# --- 1. СТАЛЬНОЙ ТРАП С 1-ГО ЯРУСА ПРЯМО ВНУТРЬ БРОНЕКУПОЛА (X = 0.95, Z = 28.0 -> 23.3) ---
+	var run_z := 4.7
 	var rise_y := deck_y
 	var slope_angle := atan2(rise_y, run_z)
 	var slope_len := sqrt(run_z * run_z + rise_y * rise_y)
 	var ramp_thick := 0.16
 
-	# Гладкий наклонный пандус-коллайдер (для плавного подъёма и спуска без зацепов)
 	var ramp := _add_box(
 		self,
-		Vector3(1.92, rise_y * 0.5 - (ramp_thick * 0.5) * cos(slope_angle), 25.0 - (ramp_thick * 0.5) * sin(slope_angle)),
-		Vector3(1.42, ramp_thick, slope_len),
+		Vector3(0.95, rise_y * 0.5 - (ramp_thick * 0.5) * cos(slope_angle), 25.65 - (ramp_thick * 0.5) * sin(slope_angle)),
+		Vector3(0.88, ramp_thick, slope_len),
 		mat_floor,
 		true
 	)
 	ramp.rotation.x = slope_angle
 
-	# Декоративные рифлёные ступени трапа (без коллизии)
-	for i in range(14):
-		var t := (float(i) + 0.5) / 14.0
-		var sz := lerpf(27.7, 22.3, t)
+	# Декоративные рифлёные ступени трапа
+	for i in range(13):
+		var t := (float(i) + 0.5) / 13.0
+		var sz := lerpf(27.9, 23.4, t)
 		var sy := lerpf(0.12, deck_y - 0.12, t)
-		_add_box(self, Vector3(1.92, sy, sz), Vector3(1.36, 0.08, 0.34), mat_steel_rib, false)
+		_add_box(self, Vector3(0.95, sy, sz), Vector3(0.84, 0.08, 0.3), mat_steel_rib, false)
 
-	# Наклонное ограждение/поручень вдоль левого края трапа
-	var rail := _add_box(
-		self,
-		Vector3(1.22, rise_y * 0.5 + 0.85, 25.0),
-		Vector3(0.08, 0.1, slope_len),
-		mat_brass,
-		true
-	)
-	rail.rotation.x = slope_angle
-	_add_label3d(Vector3(1.92, 2.35, 28.4), 180.0, "ТРАП НА 2-Й ЯРУС\n(ВЕРХНЯЯ ПУШКА)", 24, Color(1.0, 0.82, 0.4))
+	# Поручни трапа
+	var rail_l := _add_box(self, Vector3(0.52, rise_y * 0.5 + 0.82, 25.65), Vector3(0.06, 0.08, slope_len), mat_brass, true)
+	rail_l.rotation.x = slope_angle
+	var rail_r := _add_box(self, Vector3(1.38, rise_y * 0.5 + 0.82, 25.65), Vector3(0.06, 0.08, slope_len), mat_brass, true)
+	rail_r.rotation.x = slope_angle
+	_add_label3d(Vector3(0.95, 2.35, 28.3), 180.0, "ТРАП В БРОНЕКУПОЛ\n(2-Й ЯРУС)", 24, Color(1.0, 0.82, 0.4))
 
-	# --- 2. КОРПУС ВЕРХНЕЙ БРОНИРОВАННОЙ БАШНИ (Z = 20.0..28.8, X = -2.7..+2.7) ---
-	var uz_start := 20.0
-	var uz_end := 28.8
-	var ucz := (uz_start + uz_end) * 0.5
-	var ulen := uz_end - uz_start
-	var w := 5.4
+	# Защитные перила вокруг люка трапа на полу купола (выход с трапа свободен вперёд по Z = 23.3)
+	_add_box(self, Vector3(0.50, deck_y + 0.42, 24.6), Vector3(0.08, 0.84, 2.6), mat_steel_rib, true)
+	_add_box(self, Vector3(1.40, deck_y + 0.42, 24.6), Vector3(0.08, 0.84, 2.6), mat_steel_rib, true)
+	_add_box(self, Vector3(0.95, deck_y + 0.42, 25.9), Vector3(0.94, 0.84, 0.08), mat_steel_rib, true)
 
-	# Крыша 2-го яруса
-	_add_box(self, Vector3(0.0, roof_y + 0.1, ucz), Vector3(w, 0.2, ulen), mat_steel_dark, true)
-	# Задняя глухая бронестена 2-го яруса (Z = 28.8)
-	_add_box(self, Vector3(0.0, deck_y + upper_h * 0.5, uz_end + 0.12), Vector3(w, upper_h, 0.24), mat_steel_dark, true)
+	# Неподвижное базовое зубчатое кольцо погона купола на полу
+	for i in range(12):
+		var a := float(i) * (TAU / 12.0)
+		var seg := Node3D.new()
+		seg.position = dome_center
+		seg.rotation.y = a
+		add_child(seg)
+		_add_box(seg, Vector3(0.0, 0.08, -dome_r + 0.14), Vector3(1.42, 0.16, 0.24), mat_brass, false)
 
-	# Передняя стена 2-го яруса (Z = 20.0) с ШИРОКОЙ УЗКОЙ БРОНЕЩЕЛЬЮ (Y = 4.95..5.4, X = -1.8..+1.8)
-	_add_box(self, Vector3(0.0, deck_y + 0.675, uz_start - 0.12), Vector3(w, 1.35, 0.24), mat_steel_dark, true)
-	_add_box(self, Vector3(0.0, 6.0, uz_start - 0.12), Vector3(w, 1.2, 0.24), mat_steel_dark, true)
-	_add_box(self, Vector3(-2.25, 5.175, uz_start - 0.12), Vector3(0.9, 0.45, 0.24), mat_steel_dark, true)
-	_add_box(self, Vector3(2.25, 5.175, uz_start - 0.12), Vector3(0.9, 0.45, 0.24), mat_steel_dark, true)
-	upper_shutter_front = _add_box(self, Vector3(0.0, 5.64, uz_start + 0.04), Vector3(3.66, 0.48, 0.06), mat_steel_mid, false)
-
-	# Левая стена 2-го яруса (X = -2.7) со смотровой щелью (Z = 22.0..26.8, Y = 4.95..5.4)
-	_add_box(self, Vector3(-2.82, deck_y + 0.675, ucz), Vector3(0.24, 1.35, ulen), mat_steel_dark, true)
-	_add_box(self, Vector3(-2.82, 6.0, ucz), Vector3(0.24, 1.2, ulen), mat_steel_dark, true)
-	_add_box(self, Vector3(-2.82, 5.175, 21.0), Vector3(0.24, 0.45, 2.0), mat_steel_dark, true)
-	_add_box(self, Vector3(-2.82, 5.175, 27.8), Vector3(0.24, 0.45, 2.0), mat_steel_dark, true)
-	upper_shutter_left = _add_box(self, Vector3(-2.66, 5.64, 24.4), Vector3(0.06, 0.48, 4.86), mat_steel_mid, false)
-
-	# Правая стена 2-го яруса (X = +2.7) со смотровой щелью (Z = 22.0..26.8, Y = 4.95..5.4)
-	_add_box(self, Vector3(2.82, deck_y + 0.675, ucz), Vector3(0.24, 1.35, ulen), mat_steel_dark, true)
-	_add_box(self, Vector3(2.82, 6.0, ucz), Vector3(0.24, 1.2, ulen), mat_steel_dark, true)
-	_add_box(self, Vector3(2.82, 5.175, 21.0), Vector3(0.24, 0.45, 2.0), mat_steel_dark, true)
-	_add_box(self, Vector3(2.82, 5.175, 27.8), Vector3(0.24, 0.45, 2.0), mat_steel_dark, true)
-	upper_shutter_right = _add_box(self, Vector3(2.66, 5.64, 24.4), Vector3(0.06, 0.48, 4.86), mat_steel_mid, false)
-
-	# Защитные перила вокруг люка трапа на 2-м ярусе (свободный выход с трапа на Z = 20.0..22.0)
-	_add_box(self, Vector3(1.15, deck_y + 0.55, 24.6), Vector3(0.1, 1.1, 5.2), mat_steel_rib, true)
-	_add_box(self, Vector3(1.92, deck_y + 0.55, 27.2), Vector3(1.55, 1.1, 0.1), mat_steel_rib, true)
-
-	# Рёбра жёсткости и потолочные фонари 2-го яруса (управляются общей кнопкой освещения!)
-	_add_box(self, Vector3(0.0, roof_y - 0.1, 22.5), Vector3(w, 0.16, 0.16), mat_steel_rib, false)
-	_add_box(self, Vector3(0.0, roof_y - 0.1, 26.2), Vector3(w, 0.16, 0.16), mat_steel_rib, false)
-	_add_ceiling_lamp(Vector3(-0.7, roof_y - 0.16, 22.8), 2.3)
-	_add_ceiling_lamp(Vector3(0.3, roof_y - 0.16, 26.5), 2.0)
-	_add_label3d(Vector3(0.0, 5.88, 20.08), 0.0, "2-Й ЯРУС — ВЕРХНЯЯ ОРУДИЙНАЯ БАШНЯ", 26)
-
-	# --- 3. ВЕРХНЯЯ СДВОЕННАЯ ПУШКА / ЗЕНИТНОЕ ОРУДИЕ ---
-	# Массивная станина турели
-	_add_box(self, Vector3(-0.65, deck_y + 0.55, 22.6), Vector3(1.35, 1.1, 1.35), mat_steel_mid, true)
-
-	# Вращающийся лафет верхней пушки
+	# --- 2. ВРАЩАЮЩИЙСЯ НА 360° 12-ГРАННЫЙ БРОНЕКУПОЛ (ВЕСЬ КУПОЛ + ПУШКА + ЩЕЛЬ + ПРОЖЕКТОР!) ---
 	upper_turret_pivot = Node3D.new()
-	upper_turret_pivot.position = Vector3(-0.65, deck_y + 1.35, 22.6)
+	upper_turret_pivot.position = dome_center
 	add_child(upper_turret_pivot)
-	_add_box(upper_turret_pivot, Vector3(0.0, 0.0, 0.0), Vector3(0.95, 0.55, 1.1), mat_steel_dark, false)
 
-	# Качающаяся часть со сдвоенными стволами
+	var facet_w := 1.48
+	var wall_h := 2.05
+	var wall_thick := 0.22
+
+	for i in range(12):
+		var seg := Node3D.new()
+		seg.rotation.y = float(i) * (TAU / 12.0)
+		upper_turret_pivot.add_child(seg)
+
+		if i == 0:
+			# ЛИЦЕВАЯ БРОНЕГРАНЬ С ЕДИНСТВЕННОЙ УЗКОЙ СМОТРОВОЙ/ОРУДИЙНОЙ ЩЕЛЬЮ (local Y = 1.32..1.74)
+			_add_box(seg, Vector3(0.0, 0.66, -dome_r), Vector3(facet_w, 1.32, wall_thick), mat_steel_dark, true)
+			_add_box(seg, Vector3(0.0, 1.9, -dome_r), Vector3(facet_w, 0.32, wall_thick), mat_steel_dark, true)
+			# Боковые стойки амбразуры
+			_add_box(seg, Vector3(-0.62, 1.53, -dome_r), Vector3(0.24, 0.44, wall_thick), mat_steel_dark, true)
+			_add_box(seg, Vector3(0.62, 1.53, -dome_r), Vector3(0.24, 0.44, wall_thick), mat_steel_dark, true)
+			# Подвижная бронешторка единственной щели купола
+			upper_shutter_front = _add_box(seg, Vector3(0.0, 1.96, -dome_r + 0.14), Vector3(1.16, 0.46, 0.06), mat_steel_mid, false)
+		else:
+			# ОСТАЛЬНЫЕ 11 ГРАНЕЙ — ПОЛНОСТЬЮ ГЛУХАЯ БРОНЯ (вокруг ничего не видно!)
+			_add_box(seg, Vector3(0.0, wall_h * 0.5, -dome_r), Vector3(facet_w, wall_h, wall_thick), mat_steel_dark, true)
+
+		# Вертикальный стальной шпангоут между гранями (отлично видно, как купол вращается вокруг игрока!)
+		_add_box(seg, Vector3(facet_w * 0.48, wall_h * 0.5, -dome_r + 0.14), Vector3(0.14, wall_h, 0.16), mat_steel_rib, false)
+
+		# Наклонная бронеплита купольной крыши (сходится к центру под углом 42°)
+		var roof_slope := _add_box(seg, Vector3(0.0, 2.48, -dome_r * 0.68), Vector3(facet_w * 1.04, 0.2, 1.68), mat_steel_dark, true)
+		roof_slope.rotation.x = deg_to_rad(-34.0)
+
+	# Глухая центральная бронекрышка вершины купола (без щелей для света!)
+	_add_box(upper_turret_pivot, Vector3(0.0, 2.95, 0.0), Vector3(2.8, 0.24, 2.8), mat_steel_dark, true)
+
+	# --- 3. СДВОЕННАЯ ПУШКА, ЖЁСТКО ВСТРОЕННАЯ В ЛИЦЕВУЮ ГРАНЬ КУПОЛА ---
+	# Маска орудия и бронированный щит внутри лицевой грани (не задевает люк и тумбу при вращении на 360°)
+	_add_box(upper_turret_pivot, Vector3(0.0, 1.05, -dome_r + 0.24), Vector3(1.1, 0.82, 0.36), mat_steel_mid, true)
+
+	# Качающаяся люлька со сдвоенными стволами (выступают наружу через маску купола!)
 	upper_turret_barrels = Node3D.new()
-	upper_turret_barrels.position = Vector3(0.0, 0.18, -0.35)
+	upper_turret_barrels.position = Vector3(0.0, 1.15, -dome_r + 0.22)
 	upper_turret_pivot.add_child(upper_turret_barrels)
-	_add_box(upper_turret_barrels, Vector3(-0.22, 0.0, -1.65), Vector3(0.16, 0.16, 3.4), mat_steel_rib, false)
-	_add_box(upper_turret_barrels, Vector3(0.22, 0.0, -1.65), Vector3(0.16, 0.16, 3.4), mat_steel_rib, false)
-	_add_box(upper_turret_barrels, Vector3(0.0, 0.0, 0.35), Vector3(0.68, 0.34, 0.65), mat_brass, false) # Казённик
+	_add_box(upper_turret_barrels, Vector3(-0.2, 0.0, -1.75), Vector3(0.16, 0.16, 3.6), mat_steel_rib, false)
+	_add_box(upper_turret_barrels, Vector3(0.2, 0.0, -1.75), Vector3(0.16, 0.16, 3.6), mat_steel_rib, false)
+	_add_box(upper_turret_barrels, Vector3(0.0, 0.0, 0.18), Vector3(0.68, 0.32, 0.38), mat_brass, false) # Казённик
 
-	# Вспышка выстрела верхней пушки
+	# Вспышка выстрела и прожектор, вращающиеся ВМЕСТЕ С КУПОЛОМ!
 	upper_muzzle_light = OmniLight3D.new()
-	upper_muzzle_light.position = Vector3(-0.65, deck_y + 1.65, 20.5)
+	upper_muzzle_light.position = Vector3(0.0, 1.25, -dome_r - 1.2)
 	upper_muzzle_light.light_color = Color(1.0, 0.58, 0.15)
 	upper_muzzle_light.light_energy = 0.0
-	upper_muzzle_light.omni_range = 10.0
-	add_child(upper_muzzle_light)
+	upper_muzzle_light.omni_range = 12.0
+	upper_turret_pivot.add_child(upper_muzzle_light)
 
-	# Интерактивные органы управления верхней пушкой (прямо за станиной)
-	_add_interactable(
-		self, Vector3(-1.15, deck_y + 1.18, 23.45), Vector3(0.32, 0.32, 0.32), mat_brass,
-		"upper_turret_aim", "Поворот верхней пушки (Азимут)", "[E/ЛКМ] Вправо +15°", "[Q/ПКМ] Влево -15°"
-	)
-	_add_interactable(
-		self, Vector3(-0.15, deck_y + 1.18, 23.45), Vector3(0.32, 0.32, 0.32), mat_copper,
-		"upper_turret_elev", "Возвышение стволов верхней пушки", "[E/ЛКМ] Выше +10°", "[Q/ПКМ] Ниже -10°"
-	)
-	_add_interactable(
-		self, Vector3(-0.65, deck_y + 1.25, 23.55), Vector3(0.3, 0.26, 0.3), mat_red_valve,
-		"upper_turret_fire", "Гашетка верхней сдвоенной пушки", "[E/ЛКМ] ОГОНЬ!"
-	)
-	upper_turret_label = _add_label3d(Vector3(-0.65, deck_y + 2.15, 23.25), 0.0, "ВЕРХНЯЯ ПУШКА ГОТОВА", 22, Color(0.45, 1.0, 0.6))
-
-	# Ящик кассетных снарядов (левая стена 2-го яруса)
-	_add_box(self, Vector3(-2.15, deck_y + 0.5, 26.0), Vector3(0.95, 1.0, 2.2), mat_crate, true)
-	_add_interactable(
-		self, Vector3(-1.85, deck_y + 1.12, 26.0), Vector3(0.65, 0.35, 1.4), mat_brass,
-		"upper_ammo_rack", "Кассеты снарядов верхней пушки", "[E/ЛКМ] Перезарядить кассету (6 выстр.)"
-	)
-	_add_label3d(Vector3(-2.55, deck_y + 1.75, 26.0), 90.0, "КАССЕТЫ БК", 20)
-
-	# Пульт бронешторок, верхнего прожектора и дублёр света у площадки трапа (Z = 20.7)
-	_add_box(self, Vector3(0.6, deck_y + 0.5, 20.65), Vector3(1.1, 1.0, 0.7), mat_steel_dark, true)
-	_add_interactable(
-		self, Vector3(0.3, deck_y + 1.1, 20.65), Vector3(0.2, 0.18, 0.2), mat_red_valve,
-		"upper_shutters", "Бронешторки 2-го яруса", "[E/ЛКМ] Закрыть / Открыть"
-	)
-	var sw_usl := _add_interactable(
-		self, Vector3(0.62, deck_y + 1.1, 20.65), Vector3(0.2, 0.18, 0.2), mat_off_lamp,
-		"upper_searchlight", "Верхний боевой прожектор", "[E/ЛКМ] Вкл / Выкл"
-	)
-	upper_searchlight_switch_mesh = sw_usl.get_child(1) as MeshInstance3D
-	_add_interactable(
-		self, Vector3(0.94, deck_y + 1.1, 20.65), Vector3(0.2, 0.18, 0.2), mat_blue_glow,
-		"cabin_lights", "Выключатель освещения состава", "[E/ЛКМ] Вкл / Выкл"
-	)
-
-	# Верхний прожектор наружу с 2-го яруса
 	upper_searchlight_spot = SpotLight3D.new()
-	upper_searchlight_spot.position = Vector3(0.0, deck_y + 2.4, 19.4)
+	upper_searchlight_spot.position = Vector3(0.0, 2.35, -dome_r - 0.15)
 	upper_searchlight_spot.light_color = Color(0.95, 0.96, 1.0)
 	upper_searchlight_spot.light_energy = 16.0
 	upper_searchlight_spot.spot_range = 95.0
 	upper_searchlight_spot.spot_angle = 28.0
 	upper_searchlight_spot.shadow_enabled = true
 	upper_searchlight_spot.visible = false
-	add_child(upper_searchlight_spot)
+	upper_turret_pivot.add_child(upper_searchlight_spot)
 
-	# Крышные детали Вагона 1 (видны из смотровой щели 2-го яруса!)
+	# Табло телеметрии прямо над смотровой щелью купола (вращается с куполом!)
+	upper_turret_label = Label3D.new()
+	upper_turret_label.position = Vector3(0.0, 1.9, -dome_r + 0.2)
+	upper_turret_label.text = "КУПОЛ ГОТОВ"
+	upper_turret_label.font_size = 20
+	upper_turret_label.pixel_size = 0.0042
+	upper_turret_label.modulate = Color(0.45, 1.0, 0.6)
+	upper_turret_pivot.add_child(upper_turret_label)
+
+	# Потолочный фонарь в вершине купола (связан с общим выключателем света!)
+	_add_ceiling_lamp(dome_center + Vector3(0.0, 2.75, 0.0), 2.4)
+
+	# --- 4. ЦЕНТРАЛЬНАЯ КОМАНДИРСКАЯ ТУМБА УПРАВЛЕНИЯ КУПОЛОМ И ПУШКОЙ (X = -0.58, Z = 24.4) ---
+	# Стоит в центре на неподвижном полу: удобно крутить купол на 360° и стрелять, глядя в его щель!
+	var ped_pos := Vector3(-0.58, deck_y, 24.4)
+	_add_box(self, ped_pos + Vector3(0.0, 0.52, 0.0), Vector3(1.1, 1.04, 1.25), mat_steel_dark, true)
+
+	# Главный маховик вращения всего купола с пушкой (можно УДЕРЖИВАТЬ E/ЛКМ или Q/ПКМ!)
+	_add_interactable(
+		self, ped_pos + Vector3(-0.28, 1.18, -0.35), Vector3(0.34, 0.32, 0.34), mat_brass,
+		"upper_turret_aim", "Поворот бронекупола с пушкой", "[Удерж. E/ЛКМ] Вправо", "[Удерж. Q/ПКМ] Влево"
+	)
+	# Возвышение стволов
+	_add_interactable(
+		self, ped_pos + Vector3(0.28, 1.18, -0.35), Vector3(0.32, 0.32, 0.32), mat_copper,
+		"upper_turret_elev", "Возвышение стволов пушки", "[E/ЛКМ] Выше +10°", "[Q/ПКМ] Ниже -10°"
+	)
+	# Гашетка залпа
+	_add_interactable(
+		self, ped_pos + Vector3(0.0, 1.22, 0.0), Vector3(0.34, 0.26, 0.34), mat_red_valve,
+		"upper_turret_fire", "Гашетка пушки купола", "[E/ЛКМ] ОГОНЬ!"
+	)
+	# Перезарядка кассеты (ящик снарядов встроен в заднюю часть тумбы)
+	_add_interactable(
+		self, ped_pos + Vector3(0.0, 1.14, 0.42), Vector3(0.75, 0.26, 0.32), mat_crate,
+		"upper_ammo_rack", "Кассеты снарядов купола", "[E/ЛКМ] Перезарядить (6 выстр.)"
+	)
+	# Тумблеры: бронешторка щели, прожектор купола, общий свет
+	_add_interactable(
+		self, ped_pos + Vector3(-0.42, 1.1, 0.05), Vector3(0.18, 0.16, 0.18), mat_red_valve,
+		"upper_shutters", "Бронешторка щели купола", "[E/ЛКМ] Закрыть / Открыть"
+	)
+	var sw_usl := _add_interactable(
+		self, ped_pos + Vector3(0.42, 1.1, 0.05), Vector3(0.18, 0.16, 0.18), mat_off_lamp,
+		"upper_searchlight", "Прожектор купола", "[E/ЛКМ] Вкл / Выкл"
+	)
+	upper_searchlight_switch_mesh = sw_usl.get_child(1) as MeshInstance3D
+	_add_interactable(
+		self, ped_pos + Vector3(0.42, 1.1, 0.34), Vector3(0.18, 0.16, 0.18), mat_blue_glow,
+		"cabin_lights", "Выключатель освещения состава", "[E/ЛКМ] Вкл / Выкл"
+	)
+
+	# Крышные детали Вагона 1 (видны из щели купола при направлении вперёд!)
 	_add_box(self, Vector3(0.0, 4.35, 5.2), Vector3(1.1, 1.6, 1.1), mat_steel_mid, false)
 	_add_box(self, Vector3(0.0, 4.35, 8.2), Vector3(1.1, 1.6, 1.1), mat_steel_mid, false)
 	_add_box(self, Vector3(0.0, 3.85, 13.5), Vector3(2.2, 0.55, 4.2), mat_steel_rib, false)
@@ -840,26 +845,24 @@ func _process(delta: float) -> void:
 			int(train_systems.turret_heat)
 		]
 
-	# Анимация 2-го яруса: верхняя сдвоенная пушка, шторки и вспышка
+	# Анимация 2-го яруса: вращение ВСЕГО бронекупола на 360° вместе с пушкой, откат стволов и шторка
 	if upper_turret_pivot:
-		upper_turret_pivot.rotation_degrees.y = lerpf(upper_turret_pivot.rotation_degrees.y, -train_systems.upper_turret_angle, 7.0 * delta)
+		var target_rad := deg_to_rad(-train_systems.upper_turret_angle)
+		upper_turret_pivot.rotation.y = lerp_angle(upper_turret_pivot.rotation.y, target_rad, 6.5 * delta)
 	if upper_turret_barrels:
 		upper_turret_barrels.rotation_degrees.x = lerpf(upper_turret_barrels.rotation_degrees.x, train_systems.upper_turret_elev, 7.0 * delta)
+		upper_turret_barrels.position.z = -2.40 + train_systems.upper_recoil_offset
 	if upper_turret_label:
-		upper_turret_label.text = "ВЕРХНЯЯ ПУШКА: %d° | УГОЛ +%d°\nКАССЕТА: %d/6 (ЗАПАС: %d)\nНАГРЕВ: %d%%" % [
+		upper_turret_label.text = "БРОНЕКУПОЛ: %d° | УГОЛ +%d°\nКАССЕТА: %d/6 (ЗАПАС: %d) | НАГРЕВ: %d%%" % [
 			int(train_systems.upper_turret_angle), int(train_systems.upper_turret_elev),
 			train_systems.upper_turret_ammo, train_systems.upper_turret_reserve,
 			int(train_systems.upper_turret_heat)
 		]
-	var upper_shutter_y := 5.175 if train_systems.upper_shutters_closed else 5.64
+	var upper_shutter_y := 1.53 if train_systems.upper_shutters_closed else 1.96
 	if upper_shutter_front:
 		upper_shutter_front.position.y = lerpf(upper_shutter_front.position.y, upper_shutter_y, 5.0 * delta)
-	if upper_shutter_left:
-		upper_shutter_left.position.y = lerpf(upper_shutter_left.position.y, upper_shutter_y, 5.0 * delta)
-	if upper_shutter_right:
-		upper_shutter_right.position.y = lerpf(upper_shutter_right.position.y, upper_shutter_y, 5.0 * delta)
 	if upper_muzzle_light:
-		upper_muzzle_light.light_energy = 8.0 if train_systems.upper_muzzle_flash_timer > 0.0 else 0.0
+		upper_muzzle_light.light_energy = 10.0 if train_systems.upper_muzzle_flash_timer > 0.0 else 0.0
 
 	# Свет отсеков, плафоны и прожекторы
 	var power_ok := train_systems.battery_charge > 1.0

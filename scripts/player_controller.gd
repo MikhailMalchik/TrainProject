@@ -64,7 +64,18 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_interaction_ray()
+	_handle_continuous_controls(delta)
 	_update_train_rumble(delta)
+
+
+func _handle_continuous_controls(delta: float) -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or current_target == null or train_systems == null:
+		return
+	if current_target.action_id == "upper_turret_aim":
+		if Input.is_action_pressed("interact"):
+			train_systems.rotate_upper_dome(48.0 * delta)
+		elif Input.is_action_pressed("interact_alt"):
+			train_systems.rotate_upper_dome(-48.0 * delta)
 
 
 func _update_interaction_ray() -> void:

@@ -58,6 +58,7 @@ var upper_turret_heat: float = 0.0       # 0..100 %
 var upper_shutters_closed: bool = false
 var upper_searchlight_on: bool = false
 var upper_muzzle_flash_timer: float = 0.0
+var upper_recoil_offset: float = 0.0
 
 # --- 6. Жилой отсек и экипаж ---
 var health: float = 100.0                # 0..100 %
@@ -169,6 +170,8 @@ func _simulate_turret(delta: float) -> void:
 		upper_turret_heat = max(0.0, upper_turret_heat - 4.0 * delta)
 	if upper_muzzle_flash_timer > 0.0:
 		upper_muzzle_flash_timer = max(0.0, upper_muzzle_flash_timer - delta)
+	if upper_recoil_offset > 0.0:
+		upper_recoil_offset = move_toward(upper_recoil_offset, 0.0, 2.2 * delta)
 
 
 func _simulate_crew(delta: float) -> void:
@@ -203,9 +206,13 @@ func _simulate_events(delta: float) -> void:
 			log_message.emit("ВНИМАНИЕ: Повреждена броня в машинном отсеке! Требуется сварка.")
 
 
+func rotate_upper_dome(delta_deg: float) -> void:
+	upper_turret_angle = wrapf(upper_turret_angle + delta_deg, -180.0, 180.0)
+
+
 func get_compartment_name(pos: Vector3) -> String:
 	if pos.y > 2.4:
-		return "2-й ярус: Верхняя орудийная башня (над Вагоном 2)"
+		return "2-й ярус: Вращающийся бронекупол с пушкой (над Вагоном 2)"
 	var z_pos := pos.z
 	if z_pos < 2.0:
 		return "Отсек 1: Бронерубка управления (Вагон 1)"
@@ -387,25 +394,26 @@ func handle_action(action_id: String, alt: bool = false) -> void:
 			else:
 				log_message.emit("Стволы холодные.")
 
-		# --- 2-й ярус: Верхняя орудийная башня ---
+		# --- 2-й ярус: Вращающийся бронекупол с пушкой ---
 		"upper_turret_aim":
-			var step_deg := -15.0 if alt else 15.0
+			var step_deg := -10.0 if alt else 10.0
 			upper_turret_angle = wrapf(upper_turret_angle + step_deg, -180.0, 180.0)
-			log_message.emit("Верхняя пушка — азимут: %d°" % int(upper_turret_angle))
+			log_message.emit("Вращение бронекупола с пушкой: азимут %d° (удерживайте для плавного поворота)" % int(upper_turret_angle))
 		"upper_turret_elev":
 			var step_el := -10.0 if alt else 10.0
 			upper_turret_elev = clampf(upper_turret_elev + step_el, -5.0, 55.0)
-			log_message.emit("Верхняя пушка — возвышение стволов: %d°" % int(upper_turret_elev))
+			log_message.emit("Пушка купола — возвышение стволов: %d°" % int(upper_turret_elev))
 		"upper_turret_fire":
 			if upper_turret_ammo <= 0:
-				log_message.emit("Кассета верхней пушки пуста! Перезарядите у ящика снарядов.")
+				log_message.emit("Кассета пушки купола пуста! Перезарядите у ящика снарядов.")
 			elif upper_turret_heat > 85.0:
-				log_message.emit("Перегрев верхней автопушки (%d%%)! Подождите остывания." % int(upper_turret_heat))
+				log_message.emit("Перегрев автопушки купола (%d%%)! Подождите остывания." % int(upper_turret_heat))
 			else:
 				upper_turret_ammo -= 1
 				upper_turret_heat = min(100.0, upper_turret_heat + 18.0)
-				upper_muzzle_flash_timer = 0.14
-				log_message.emit("ЗАЛП ВЕРХНЕЙ ПУШКИ! (Азимут %d°, угол %d° | в кассете: %d/6)" % [int(upper_turret_angle), int(upper_turret_elev), upper_turret_ammo])
+				upper_muzzle_flash_timer = 0.15
+				upper_recoil_offset = 0.32
+				log_message.emit("ЗАЛП ИЗ БРОНЕКУПОЛА! (Азимут %d°, угол %d° | в кассете: %d/6)" % [int(upper_turret_angle), int(upper_turret_elev), upper_turret_ammo])
 		"upper_ammo_rack":
 			if upper_turret_ammo >= 6:
 				log_message.emit("Кассета верхней пушки полная (6/6).")
