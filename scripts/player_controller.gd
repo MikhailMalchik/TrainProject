@@ -19,6 +19,8 @@ signal target_changed(prompt: String)
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	floor_max_angle = deg_to_rad(64.0)
+	floor_snap_length = 0.25
 	_base_head_y = head.position.y
 	if train_systems_path != NodePath():
 		train_systems = get_node(train_systems_path) as TrainSystems
@@ -71,11 +73,16 @@ func _physics_process(delta: float) -> void:
 func _handle_continuous_controls(delta: float) -> void:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or current_target == null or train_systems == null:
 		return
-	if current_target.action_id == "upper_turret_aim":
+	if current_target.action_id == "upper_turret_aim" or current_target.action_id == "turret_aim":
 		if Input.is_action_pressed("interact"):
 			train_systems.rotate_upper_dome(48.0 * delta)
 		elif Input.is_action_pressed("interact_alt"):
 			train_systems.rotate_upper_dome(-48.0 * delta)
+	elif current_target.action_id == "upper_turret_elev":
+		if Input.is_action_pressed("interact"):
+			train_systems.pitch_upper_dome(28.0 * delta)
+		elif Input.is_action_pressed("interact_alt"):
+			train_systems.pitch_upper_dome(-28.0 * delta)
 
 
 func _update_interaction_ray() -> void:

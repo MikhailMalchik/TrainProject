@@ -208,6 +208,11 @@ func _simulate_events(delta: float) -> void:
 
 func rotate_upper_dome(delta_deg: float) -> void:
 	upper_turret_angle = wrapf(upper_turret_angle + delta_deg, -180.0, 180.0)
+	turret_angle = upper_turret_angle
+
+
+func pitch_upper_dome(delta_deg: float) -> void:
+	upper_turret_elev = clampf(upper_turret_elev + delta_deg, -8.0, 36.0)
 
 
 func get_compartment_name(pos: Vector3) -> String:
@@ -358,11 +363,11 @@ func handle_action(action_id: String, alt: bool = false) -> void:
 			else:
 				log_message.emit("Мало металлолома (нужно 2). Возьмите лом на стеллажах в Отсеке 6.")
 
-		# --- Отсек 4: Боевой пост (Турель) ---
+		# --- Отсек 4: Боевой пост (Нижний привод связан с бронекуполом!) ---
 		"turret_aim":
-			var delta_deg := -15.0 if alt else 15.0
-			turret_angle = wrapf(turret_angle + delta_deg, -180.0, 180.0)
-			log_message.emit("Наводка башни: азимут %d°" % int(turret_angle))
+			var delta_deg := -10.0 if alt else 10.0
+			rotate_upper_dome(delta_deg)
+			log_message.emit("Привод башни и купола: азимут %d° (синхронизировано с 2-м ярусом)" % int(turret_angle))
 		"turret_fire":
 			if not turret_loaded:
 				log_message.emit("Орудие не заряжено! Зарядите снаряд со стеллажа БК.")
@@ -394,15 +399,15 @@ func handle_action(action_id: String, alt: bool = false) -> void:
 			else:
 				log_message.emit("Стволы холодные.")
 
-		# --- 2-й ярус: Вращающийся бронекупол с пушкой ---
+		# --- 2-й ярус: Вращающийся и качающийся бронекупол с гигантской пушкой ---
 		"upper_turret_aim":
 			var step_deg := -10.0 if alt else 10.0
-			upper_turret_angle = wrapf(upper_turret_angle + step_deg, -180.0, 180.0)
-			log_message.emit("Вращение бронекупола с пушкой: азимут %d° (удерживайте для плавного поворота)" % int(upper_turret_angle))
+			rotate_upper_dome(step_deg)
+			log_message.emit("Поворот бронекупола и башни: азимут %d° (удерживайте для плавного хода)" % int(upper_turret_angle))
 		"upper_turret_elev":
-			var step_el := -10.0 if alt else 10.0
-			upper_turret_elev = clampf(upper_turret_elev + step_el, -5.0, 55.0)
-			log_message.emit("Пушка купола — возвышение стволов: %d°" % int(upper_turret_elev))
+			var step_el := -6.0 if alt else 6.0
+			pitch_upper_dome(step_el)
+			log_message.emit("Наклон бронекупола с пушкой: %d° (удерживайте для плавного хода)" % int(upper_turret_elev))
 		"upper_turret_fire":
 			if upper_turret_ammo <= 0:
 				log_message.emit("Кассета пушки купола пуста! Перезарядите у ящика снарядов.")
