@@ -212,7 +212,7 @@ func rotate_upper_dome(delta_deg: float) -> void:
 
 
 func pitch_upper_dome(delta_deg: float) -> void:
-	upper_turret_elev = clampf(upper_turret_elev + delta_deg, -8.0, 36.0)
+	upper_turret_elev = clampf(upper_turret_elev + delta_deg, -6.0, 24.0)
 
 
 func get_compartment_name(pos: Vector3) -> String:

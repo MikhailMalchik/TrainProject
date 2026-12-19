@@ -21,6 +21,7 @@ var mat_floor_cargo: StandardMaterial3D        # Потёртый стально
 var mat_copper: StandardMaterial3D
 var mat_brass: StandardMaterial3D
 var mat_red_valve: StandardMaterial3D
+var mat_blue_valve: StandardMaterial3D
 var mat_coal: StandardMaterial3D
 var mat_wood: StandardMaterial3D
 var mat_crate: StandardMaterial3D
@@ -99,6 +100,7 @@ func _init() -> void:
 		mat_brass = _make_mat(Color(0.70, 0.55, 0.24), 0.60, 0.54, 0.34)
 
 	mat_red_valve = _make_mat(Color(0.58, 0.12, 0.10), 0.22, 0.68, 0.28)
+	mat_blue_valve = _make_mat(Color(0.14, 0.36, 0.58), 0.24, 0.66, 0.28)
 	mat_coal = _make_mat(Color(0.05, 0.05, 0.06), 0.10, 0.88, 0.18)
 	mat_wood = _make_soft_pbr(wood_tex, null, Color.WHITE, 0.04, 0.88, 0.16, Vector3(1.5, 1.5, 1.5), true)
 	mat_crate = _make_soft_pbr(wood_tex, null, Color(0.80, 0.76, 0.62), 0.04, 0.90, 0.14, Vector3(1.0, 1.0, 1.0), false)

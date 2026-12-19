@@ -293,15 +293,15 @@ func _build_zone1_control_cab() -> void:
 	PropFactory.build_clipboard_orders(self, Vector3(2.12, 0.99, -2.62), Vector3(0, -90, 8), mats, "route_orders")
 	PropFactory.build_intercom(self, Vector3(2.63, 1.55, -2.05), Vector3(0, 180, 0), mats, "intercom")
 
-	# Левая стена рубки: вертикальные медные трубы, 2 красных 3D-вентиля, смотровое стекло воды и решётка топки внизу!
-	PropFactory.add_cyl(self, Vector3(-2.6, 1.65, -3.8), 0.065, 0.065, 3.2, mats.mat_copper)
-	PropFactory.add_cyl(self, Vector3(-2.6, 1.65, -4.3), 0.045, 0.045, 2.8, mats.mat_copper)
-	PropFactory.build_handwheel(self, Vector3(-2.52, 1.58, -3.8), 0.22, Vector3(0, 0, -90), mats.mat_red_valve, mats, "water_valve", "Вентиль подачи воды в котёл", "[E/ЛКМ] Открыть / Закрыть")
-	PropFactory.build_handwheel(self, Vector3(-2.52, 1.08, -3.8), 0.22, Vector3(0, 0, -90), mats.mat_red_valve, mats, "steam_vent", "Клапан стравливания пара", "[E/ЛКМ] Открыть / Закрыть")
+	# Левая стена рубки: вертикальные медные трубы, 2 красных 3D-вентиля ВЫШЕ стола (Y=1.26 и Y=1.76!), смотровое стекло и поддувало!
+	PropFactory.add_cyl(self, Vector3(-2.6, 1.85, -3.8), 0.065, 0.065, 2.8, mats.mat_copper)
+	PropFactory.add_cyl(self, Vector3(-2.6, 1.85, -4.3), 0.045, 0.045, 2.8, mats.mat_copper)
+	PropFactory.build_handwheel(self, Vector3(-2.52, 1.76, -3.8), 0.20, Vector3(0, 0, -90), mats.mat_red_valve, mats, "water_valve", "Вентиль подачи воды в котёл", "[E/ЛКМ] Открыть / Закрыть")
+	PropFactory.build_handwheel(self, Vector3(-2.52, 1.26, -3.8), 0.20, Vector3(0, 0, -90), mats.mat_red_valve, mats, "steam_vent", "Клапан стравливания пара", "[E/ЛКМ] Открыть / Закрыть")
 
-	# Смотровое стекло уровня воды в рубке + тёплый отблеск поддувала снизу слева (как на концепте!)
-	PropFactory.add_cyl(self, Vector3(-2.58, 1.55, -4.3), 0.06, 0.06, 0.62, mats.mat_steel_rib)
-	water_sight_bar_cab = PropFactory.add_cyl(self, Vector3(-2.55, 1.55, -4.3), 0.036, 0.036, 0.52, mats.mat_amber_glow)
+	# Смотровое стекло уровня воды в рубке (выше крыла стола!) + тёплый отблеск поддувала под столом
+	PropFactory.add_cyl(self, Vector3(-2.58, 1.65, -4.3), 0.06, 0.06, 0.62, mats.mat_steel_rib)
+	water_sight_bar_cab = PropFactory.add_cyl(self, Vector3(-2.55, 1.65, -4.3), 0.036, 0.036, 0.52, mats.mat_amber_glow)
 	_add_box(self, Vector3(-2.62, 0.42, -4.3), Vector3(0.08, 0.45, 0.72), mats.mat_fire_embers, false)
 	for gz in [-4.52, -4.38, -4.24, -4.1]:
 		_add_box(self, Vector3(-2.56, 0.42, gz), Vector3(0.04, 0.48, 0.035), mats.mat_steel_rib, false)
@@ -318,18 +318,22 @@ func _build_zone1_control_cab() -> void:
 
 
 # ==============================================================================
-# ОТСЕК 2: ГИГАНТСКАЯ КОТЕЛЬНАЯ И ТОПКА (как на 2-м концепте!)
+# ОТСЕК 2: ГИГАНТСКАЯ КОТЕЛЬНАЯ И ГЛУБОКАЯ ТОПКА (с вырезом внутри котла!)
 # ==============================================================================
 func _build_zone2_boiler_firebox() -> void:
-	# Массивный закопчённый корпус парового котла слева
-	_add_box(self, Vector3(-1.75, 1.48, 6.0), Vector3(1.85, 2.75, 5.4), mats.mat_boiler_soot, true)
+	# Корпус парового котла из 4 блоков вокруг ГЛУБОКОЙ камеры топки (Z=5.28..6.72, Y=0.58..1.58, глубина 1 м!)
+	_add_box(self, Vector3(-1.75, 0.29, 6.0), Vector3(1.85, 0.58, 5.4), mats.mat_boiler_soot, true)      # Под котла
+	_add_box(self, Vector3(-1.75, 2.22, 6.0), Vector3(1.85, 1.28, 5.4), mats.mat_boiler_soot, true)      # Верх котла
+	_add_box(self, Vector3(-1.75, 1.08, 4.29), Vector3(1.85, 1.0, 1.98), mats.mat_boiler_soot, true)     # Передняя колонна
+	_add_box(self, Vector3(-1.75, 1.08, 7.71), Vector3(1.85, 1.0, 1.98), mats.mat_boiler_soot, true)     # Задняя колонна
+	_add_box(self, Vector3(-2.28, 1.08, 6.0), Vector3(0.78, 1.0, 1.44), mats.mat_boiler_soot, true)      # Задняя стенка за топкой
+
 	# Медная арматура и манометр котла над топкой
 	PropFactory.add_cyl(self, Vector3(-0.78, 2.25, 6.0), 0.055, 0.055, 4.6, mats.mat_copper, Vector3(90, 0, 0))
 	needle_boiler_psi = PropFactory.build_analog_gauge(self, Vector3(-0.76, 2.38, 6.0), Vector3(0, 90, 0), 0.18, mats)
 
-	# Двухстворчатая чугунная топка с распахнутыми дверцами и раскалёнными углями!
-	firebox_light = PropFactory.build_firebox(self, Vector3(-0.76, 1.05, 6.0), mats, "firebox")
-	firebox_light.light_specular = 0.22
+	# Глубокая двухстворчатая чугунная топка с 3D-камерой, колосниками и 2 рядами углей!
+	firebox_light = PropFactory.build_firebox(self, Vector3(-0.78, 1.05, 6.0), mats, "firebox")
 
 	# Смотровое стекло уровня воды котла
 	PropFactory.add_cyl(self, Vector3(-0.78, 1.98, 4.35), 0.075, 0.075, 0.85, mats.mat_brass)
@@ -353,8 +357,8 @@ func _build_zone2_boiler_firebox() -> void:
 func _build_zone3_engine_workshop() -> void:
 	# Паровой двигатель, динамо-генератор, маховик и маслёнка (плотно на раме!)
 	PropFactory.build_steam_engine_oiler(self, Vector3(-1.35, 0.0, 14.0), mats, "lubricate_engine")
-	# Фланцевый узел паровой магистрали (со стояком в пол и отводом в двигатель!)
-	leak_lamp = PropFactory.build_pipe_repair_joint(self, Vector3(-0.82, 1.38, 14.5), mats, "pipe_repair")
+	# Фланцевый узел паровой магистрали вынесен на Z=15.55 (далеко от маховика, никакого пересечения!)
+	leak_lamp = PropFactory.build_pipe_repair_joint(self, Vector3(-0.82, 1.38, 15.55), mats, "pipe_repair")
 	# Сварочный пост брони — плотно на левой бронестене (X=-2.64), баллон стоит ровно на полу!
 	armor_lamp = PropFactory.build_armor_weld_station(self, Vector3(-2.64, 1.35, 16.9), mats, "armor_weld")
 	# Ремонтный верстак с 3D-тисками, шестернёй и ключом справа
@@ -394,8 +398,8 @@ func _build_zone4_turret_post() -> void:
 		PropFactory.add_cyl(ammo_i, Vector3(-0.08, 0.34, sz), 0.012, 0.055, 0.14, mats.mat_steel_rib)
 	_add_label3d(Vector3(-2.45, 2.25, 26.8), 90.0, "БОЕКОМПЛЕКТ", 22)
 
-	# 3D-вентиль охлаждения стволов
-	PropFactory.build_handwheel(self, Vector3(-2.5, 1.35, 21.4), 0.22, Vector3(0, 0, -90), mats.mat_blue_glow, mats, "barrel_coolant", "Вентиль охлаждения стволов", "[E/ЛКМ] Охладить орудие")
+	# 3D-вентиль охлаждения стволов (матовый синий крашеный металл, НЕ светится!)
+	PropFactory.build_handwheel(self, Vector3(-2.5, 1.35, 21.4), 0.22, Vector3(0, 0, -90), mats.mat_blue_valve, mats, "barrel_coolant", "Вентиль охлаждения стволов", "[E/ЛКМ] Охладить орудие")
 
 	# Вертикальная лестница и 2-й ярус (бронекупол)
 	_build_upper_turret_deck()
@@ -460,17 +464,30 @@ func _build_upper_turret_deck() -> void:
 		bound.add_child(bcol)
 		seg.add_child(bound)
 
-	# --- 2. ДВУХОСЕВОЙ БРОНЕКУПОЛ: ПОВОРОТ 360° + ВЕРТИКАЛЬНЫЙ НАКЛОН (-8°..+36°) ---
+	# --- 2. ДВУХОСЕВОЙ ГЕРМЕТИЧНЫЙ БРОНЕКУПОЛ: ПОВОРОТ 360° + ВЕРТИКАЛЬНЫЙ НАКЛОН (-6°..+24°) БЕЗ ЩЕЛЕЙ СНИЗУ! ---
 	upper_turret_pivot = Node3D.new()
 	upper_turret_pivot.position = dome_center
 	add_child(upper_turret_pivot)
 
-	upper_dome_pitch = Node3D.new()
-	upper_dome_pitch.position = Vector3(0.0, 1.35, 0.0)
-	upper_turret_pivot.add_child(upper_dome_pitch)
-
 	var facet_w := 1.88
 	var wall_thick := 0.24
+
+	# Внешняя броневая юбка-воротник (вращается на 360° по горизонтали, НЕ качается по вертикали — наглухо закрывает любую щель при подъёме пушки!)
+	for i in range(12):
+		var cseg := Node3D.new()
+		cseg.rotation.y = float(i) * (TAU / 12.0)
+		upper_turret_pivot.add_child(cseg)
+		if i == 0:
+			# Передний бронефартук до Y = 5.26 (ровно под смотровую щель, наглухо перекрывает низ при +24°!)
+			_add_box(cseg, Vector3(0.0, 0.83, -dome_r - 0.14), Vector3(facet_w + 0.14, 1.66, 0.16), mats.mat_turret_armor, false)
+		else:
+			# Боковые и задние стенки юбки до Y = 5.55 (перекрывают зазоры со всех сторон при любом наклоне!)
+			_add_box(cseg, Vector3(0.0, 0.98, -dome_r - 0.14), Vector3(facet_w + 0.14, 1.96, 0.16), mats.mat_turret_armor, false)
+
+	# Качающийся узел ВСЕГО бронекупола (ось на Y = 3.6 + 1.15 = 4.75 м)
+	upper_dome_pitch = Node3D.new()
+	upper_dome_pitch.position = Vector3(0.0, 1.15, 0.0)
+	upper_turret_pivot.add_child(upper_dome_pitch)
 
 	for i in range(12):
 		var seg := Node3D.new()
@@ -478,28 +495,34 @@ func _build_upper_turret_deck() -> void:
 		upper_dome_pitch.add_child(seg)
 
 		if i == 0:
-			_add_box(seg, Vector3(0.0, -0.66, -dome_r), Vector3(facet_w, 1.88, wall_thick), mats.mat_turret_armor, false)
-			_add_box(seg, Vector3(0.0, 1.02, -dome_r), Vector3(facet_w, 0.62, wall_thick), mats.mat_turret_armor, false)
-			_add_box(seg, Vector3(-0.76, 0.50, -dome_r), Vector3(0.36, 0.48, wall_thick), mats.mat_turret_armor, false)
-			_add_box(seg, Vector3(0.76, 0.50, -dome_r), Vector3(0.36, 0.48, wall_thick), mats.mat_turret_armor, false)
-			upper_shutter_front = _add_box(seg, Vector3(0.0, 0.96, -dome_r + 0.16), Vector3(1.24, 0.48, 0.06), mats.mat_armor_mid, false)
+			# ЛИЦЕВАЯ ГРАНЬ: бронефартук вниз до -0.95 (при +24° = Y 5.22 < 5.26, БЕЗ ДЫР!), щель на +0.55..+0.99
+			_add_box(seg, Vector3(0.0, -0.20, -dome_r), Vector3(facet_w, 1.50, wall_thick), mats.mat_turret_armor, false)
+			_add_box(seg, Vector3(0.0, 1.30, -dome_r), Vector3(facet_w, 0.62, wall_thick), mats.mat_turret_armor, false)
+			_add_box(seg, Vector3(-0.76, 0.77, -dome_r), Vector3(0.36, 0.46, wall_thick), mats.mat_turret_armor, false)
+			_add_box(seg, Vector3(0.76, 0.77, -dome_r), Vector3(0.36, 0.46, wall_thick), mats.mat_turret_armor, false)
+			upper_shutter_front = _add_box(seg, Vector3(0.0, 1.24, -dome_r + 0.16), Vector3(1.24, 0.48, 0.06), mats.mat_armor_mid, false)
 		else:
-			_add_box(seg, Vector3(0.0, -0.14, -dome_r), Vector3(facet_w, 2.94, wall_thick), mats.mat_turret_armor, false)
+			# Боковые и задние грани начинаются от +0.10 (зад) / -0.45 (передние бока) — не проваливаются вниз и всегда перекрыты юбкой!
+			var cos_a := cos(float(i) * (TAU / 12.0))
+			var bot_y := lerpf(0.10, -0.65, clampf((cos_a + 1.0) * 0.5, 0.0, 1.0))
+			var top_y := 1.62
+			var h_seg := top_y - bot_y
+			_add_box(seg, Vector3(0.0, bot_y + h_seg * 0.5, -dome_r), Vector3(facet_w, h_seg, wall_thick), mats.mat_turret_armor, false)
 
-		_add_box(seg, Vector3(facet_w * 0.48, 0.0, -dome_r + 0.15), Vector3(0.14, 2.65, 0.16), mats.mat_steel_rib, false)
-		var roof_slope := _add_box(seg, Vector3(0.0, 1.72, -dome_r * 0.68), Vector3(facet_w * 1.06, 0.2, 2.15), mats.mat_ceiling_dark, false)
+		_add_box(seg, Vector3(facet_w * 0.48, 0.85, -dome_r + 0.15), Vector3(0.14, 1.55, 0.16), mats.mat_steel_rib, false)
+		var roof_slope := _add_box(seg, Vector3(0.0, 1.98, -dome_r * 0.68), Vector3(facet_w * 1.06, 0.2, 2.15), mats.mat_ceiling_dark, false)
 		roof_slope.rotation.x = deg_to_rad(-32.0)
 
-	_add_box(upper_dome_pitch, Vector3(0.0, 2.26, 0.0), Vector3(3.5, 0.24, 3.5), mats.mat_ceiling_dark, false)
+	_add_box(upper_dome_pitch, Vector3(0.0, 2.52, 0.0), Vector3(3.5, 0.24, 3.5), mats.mat_ceiling_dark, false)
 
 	# --- 3. ГИГАНТСКАЯ ОСАДНАЯ ПУШКА ПОЧТИ НА ВЕСЬ КУПОЛ ---
-	_add_box(upper_dome_pitch, Vector3(0.0, -0.38, -1.05), Vector3(1.48, 0.72, 4.1), mats.mat_armor_mid, false)
-	PropFactory.add_cyl(upper_dome_pitch, Vector3(-0.82, -0.12, -1.1), 0.18, 0.18, 3.6, mats.mat_brass, Vector3(90, 0, 0))
-	PropFactory.add_cyl(upper_dome_pitch, Vector3(0.82, -0.12, -1.1), 0.18, 0.18, 3.6, mats.mat_brass, Vector3(90, 0, 0))
-	_add_box(upper_dome_pitch, Vector3(0.0, -0.45, 1.35), Vector3(0.95, 0.22, 1.25), mats.mat_steel_rib, false)
+	_add_box(upper_dome_pitch, Vector3(0.0, -0.18, -1.05), Vector3(1.48, 0.72, 4.1), mats.mat_armor_mid, false)
+	PropFactory.add_cyl(upper_dome_pitch, Vector3(-0.82, 0.08, -1.1), 0.18, 0.18, 3.6, mats.mat_brass, Vector3(90, 0, 0))
+	PropFactory.add_cyl(upper_dome_pitch, Vector3(0.82, 0.08, -1.1), 0.18, 0.18, 3.6, mats.mat_brass, Vector3(90, 0, 0))
+	_add_box(upper_dome_pitch, Vector3(0.0, -0.25, 1.35), Vector3(0.95, 0.22, 1.25), mats.mat_steel_rib, false)
 
 	upper_turret_barrels = Node3D.new()
-	upper_turret_barrels.position = Vector3(0.0, 0.05, 0.0)
+	upper_turret_barrels.position = Vector3(0.0, 0.25, 0.0)
 	upper_dome_pitch.add_child(upper_turret_barrels)
 	_add_box(upper_turret_barrels, Vector3(0.0, 0.0, 0.25), Vector3(1.18, 0.92, 1.65), mats.mat_armor_riveted, false)
 	_add_box(upper_turret_barrels, Vector3(0.0, 0.0, 1.12), Vector3(0.92, 0.68, 0.28), mats.mat_brass, false)
@@ -509,14 +532,14 @@ func _build_upper_turret_deck() -> void:
 	_add_box(upper_turret_barrels, Vector3(0.0, 0.06, -6.9), Vector3(0.96, 0.52, 0.65), mats.mat_armor_mid, false)
 
 	upper_muzzle_light = OmniLight3D.new()
-	upper_muzzle_light.position = Vector3(0.0, 0.15, -dome_r - 2.4)
+	upper_muzzle_light.position = Vector3(0.0, 0.35, -dome_r - 2.4)
 	upper_muzzle_light.light_color = Color(1.0, 0.58, 0.15)
 	upper_muzzle_light.light_energy = 0.0
 	upper_muzzle_light.omni_range = 16.0
 	upper_dome_pitch.add_child(upper_muzzle_light)
 
 	upper_searchlight_spot = SpotLight3D.new()
-	upper_searchlight_spot.position = Vector3(0.0, 1.45, -dome_r - 0.15)
+	upper_searchlight_spot.position = Vector3(0.0, 1.65, -dome_r - 0.15)
 	upper_searchlight_spot.light_color = Color(0.95, 0.96, 1.0)
 	upper_searchlight_spot.light_energy = 16.0
 	upper_searchlight_spot.spot_range = 95.0
@@ -526,19 +549,19 @@ func _build_upper_turret_deck() -> void:
 	upper_dome_pitch.add_child(upper_searchlight_spot)
 
 	upper_turret_label = Label3D.new()
-	upper_turret_label.position = Vector3(0.0, 0.96, -dome_r + 0.22)
+	upper_turret_label.position = Vector3(0.0, 1.24, -dome_r + 0.22)
 	upper_turret_label.text = "БРОНЕКУПОЛ ГОТОВ"
 	upper_turret_label.font_size = 20
 	upper_turret_label.pixel_size = 0.0045
 	upper_turret_label.modulate = Color(0.45, 1.0, 0.6)
 	upper_dome_pitch.add_child(upper_turret_label)
 
-	# Табличка ОРУДИЙНЫЙ ПОСТ прямо на вращающейся маске пушки и полосы заклёпок на куполе!
-	PropFactory.place_kitbash(upper_dome_pitch, "Plaque_Turret_Sector.glb", Vector3(0.0, 1.24, -dome_r + 0.15), Vector3(90, 0, 0), 1.35)
-	PropFactory.place_kitbash(upper_dome_pitch, "Rivet_Strip_Long_8.glb", Vector3(-0.76, -0.35, -dome_r + 0.14), Vector3(90, 0, 90), 1.4)
-	PropFactory.place_kitbash(upper_dome_pitch, "Rivet_Strip_Long_8.glb", Vector3(0.76, -0.35, -dome_r + 0.14), Vector3(90, 0, 90), 1.4)
+	# Табличка ОРУДИЙНЫЙ ПОСТ и ровные вертикальные заклёпки на лицевой грани купола!
+	PropFactory.place_kitbash(upper_dome_pitch, "Plaque_Turret_Sector.glb", Vector3(0.0, 1.48, -dome_r + 0.14), Vector3(90, 0, 0), 1.3)
+	PropFactory.place_rivet_vertical(upper_dome_pitch, "Rivet_Strip_Long_8.glb", Vector3(-0.76, -0.15, -dome_r + 0.13), 0.0, 1.35)
+	PropFactory.place_rivet_vertical(upper_dome_pitch, "Rivet_Strip_Long_8.glb", Vector3(0.76, -0.15, -dome_r + 0.13), 0.0, 1.35)
 
-	PropFactory.build_caged_lamp(upper_dome_pitch, Vector3(0.0, 2.02, 0.0), 2.8, mats, cabin_lights, cabin_lamp_meshes)
+	PropFactory.build_caged_lamp(upper_dome_pitch, Vector3(0.0, 2.28, 0.0), 2.8, mats, cabin_lights, cabin_lamp_meshes)
 
 	# --- 4. КОМАНДИРСКАЯ ТУМБА КУПОЛА С 3D-ВЕНТИЛЯМИ И ЗАЩИЩЁННЫМИ ТУМБЛЕРАМИ ---
 	var ped_pos := Vector3(-1.42, deck_y, 25.4)
@@ -616,9 +639,9 @@ func _build_kitbash_plaques_and_rivets() -> void:
 	PropFactory.place_kitbash(self, "Plaque_Control_Brakes.glb", Vector3(-0.92, 0.98, -5.22), Vector3(25, 0, 0), 1.55)
 	PropFactory.place_kitbash(self, "Plaque_Control_Shutters.glb", Vector3(2.67, 1.45, -3.72), Vector3(90, -90, 0), 1.75)
 
-	# Таблички на левой стене рубки над вентилями пара и воды
-	PropFactory.place_kitbash(self, "Plaque_Steam_Pressure.glb", Vector3(-2.67, 2.02, -3.8), Vector3(90, 90, 0), 1.45)
-	PropFactory.place_kitbash(self, "Plaque_Emergency_Release.glb", Vector3(-2.67, 1.08, -3.15), Vector3(90, 90, 0), 1.35)
+	# Таблички на левой стене рубки над поднятыми вентилями пара и воды
+	PropFactory.place_kitbash(self, "Plaque_Steam_Pressure.glb", Vector3(-2.67, 2.18, -3.8), Vector3(90, 90, 0), 1.45)
+	PropFactory.place_kitbash(self, "Plaque_Emergency_Release.glb", Vector3(-2.67, 1.28, -3.22), Vector3(90, 90, 0), 1.35)
 
 	# Полосы заклёпок, уголки и тяжёлые болты на рамах смотровых щелей и пульте рубки
 	for sx in [-1.1, 1.1]:
@@ -638,7 +661,7 @@ func _build_kitbash_plaques_and_rivets() -> void:
 	PropFactory.place_kitbash(self, "Plaque_Steam_Pressure.glb", Vector3(-0.81, 2.38, 6.72), Vector3(90, 90, 0), 1.45)
 	PropFactory.place_kitbash(self, "Plaque_Emergency_Release.glb", Vector3(-0.81, 1.72, 7.65), Vector3(90, 90, 0), 1.35)
 	for bz in [4.1, 7.9]:
-		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(-0.81, 1.5, bz), Vector3(90, 90, 90), 2.2)
+		PropFactory.place_rivet_vertical(self, "Rivet_Strip_Long_8.glb", Vector3(-0.81, 1.5, bz), 90.0, 2.2)
 
 	# --- ОТСЕК 3: МАШИННО-РЕМОНТНЫЙ ОТСЕК ---
 	PropFactory.place_kitbash(self, "Plaque_Danger_HighVoltage.glb", Vector3(2.67, 2.28, 12.1), Vector3(90, -90, 0), 1.65)
@@ -659,12 +682,12 @@ func _build_kitbash_plaques_and_rivets() -> void:
 	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(-2.67, 1.65, 36.2), Vector3(90, 90, 0), 1.9)
 	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(2.67, 1.65, 42.2), Vector3(90, -90, 0), 1.9)
 
-	# Заклёпочные полосы и угловые кронштейны на переборках между отсеками
+	# Строго вертикальные заклёпочные полосы, плотно прижатые к переборкам между отсеками!
 	for bz in [2.0, 10.0, 18.0, 20.0, 29.0, 38.0, 40.0]:
-		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(-1.55, 1.4, bz - 0.13), Vector3(90, 180, 90), 2.1)
-		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(1.55, 1.4, bz - 0.13), Vector3(90, 180, 90), 2.1)
-		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(-1.55, 1.4, bz + 0.13), Vector3(90, 0, 90), 2.1)
-		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(1.55, 1.4, bz + 0.13), Vector3(90, 0, 90), 2.1)
+		PropFactory.place_rivet_vertical(self, "Rivet_Strip_Long_8.glb", Vector3(-1.55, 1.4, bz - 0.13), 180.0, 2.1)
+		PropFactory.place_rivet_vertical(self, "Rivet_Strip_Long_8.glb", Vector3(1.55, 1.4, bz - 0.13), 180.0, 2.1)
+		PropFactory.place_rivet_vertical(self, "Rivet_Strip_Long_8.glb", Vector3(-1.55, 1.4, bz + 0.13), 0.0, 2.1)
+		PropFactory.place_rivet_vertical(self, "Rivet_Strip_Long_8.glb", Vector3(1.55, 1.4, bz + 0.13), 0.0, 2.1)
 
 	# Освобождаем временный кеш шаблонов, чтобы не было утечек памяти при выходе
 	PropFactory.clear_kitbash_cache()
@@ -781,7 +804,7 @@ func _process(delta: float) -> void:
 			train_systems.upper_turret_ammo, train_systems.upper_turret_reserve,
 			int(train_systems.upper_turret_heat)
 		]
-	var upper_shutter_y := 0.50 if train_systems.upper_shutters_closed else 0.96
+	var upper_shutter_y := 0.77 if train_systems.upper_shutters_closed else 1.24
 	if upper_shutter_front:
 		upper_shutter_front.position.y = lerpf(upper_shutter_front.position.y, upper_shutter_y, 5.0 * delta)
 	if upper_muzzle_light:

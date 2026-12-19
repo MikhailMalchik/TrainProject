@@ -38,6 +38,21 @@ static func place_kitbash(parent: Node3D, filename: String, pos: Vector3, rot_de
 	return inst
 
 
+# Ставит полосу заклёпок строго ВЕРТИКАЛЬНО и ПЛОСКО вдоль стены (wall_yaw_deg: 0=+Z, 180=-Z, 90=+X, -90=-X)
+static func place_rivet_vertical(parent: Node3D, filename: String, pos: Vector3, wall_yaw_deg: float, uniform_scale: float = 1.0) -> Node3D:
+	var inst := place_kitbash(parent, filename, pos, Vector3.ZERO, uniform_scale)
+	if inst == null:
+		return null
+	# 1) Поднимаем плашку вертикально (normal +Y -> +Z)
+	var b := Basis(Vector3.RIGHT, PI * 0.5)
+	# 2) Разворачиваем длину полосы (local X) вертикально вверх (+Y) в плоскости стены
+	b = Basis(Vector3.BACK, PI * 0.5) * b
+	# 3) Поворачиваем вокруг мировой оси Y к нужной стене
+	b = Basis(Vector3.UP, deg_to_rad(wall_yaw_deg)) * b
+	inst.basis = b.scaled(Vector3.ONE * uniform_scale)
+	return inst
+
+
 static func clear_kitbash_cache() -> void:
 	for key in _kitbash_cache.keys():
 		var node = _kitbash_cache[key]
@@ -180,9 +195,10 @@ static func build_toggle_switch(parent: Node3D, pos: Vector3, rot_deg: Vector3, 
 	add_cyl(lever, Vector3(0, 0.045, 0), 0.012, 0.014, 0.09, mats.mat_brass)
 	add_sphere(lever, Vector3(0, 0.092, 0), 0.02, mats.mat_red_valve if guarded_red else mats.mat_steel_rib)
 	if guarded_red:
-		# Защитная красная откидная скоба как на концепте рубки!
-		add_box(inter, Vector3(0, 0.055, 0.075), Vector3(0.065, 0.08, 0.016), mats.mat_red_valve)
-		add_box(inter, Vector3(0, 0.09, 0.035), Vector3(0.065, 0.016, 0.08), mats.mat_red_valve)
+		# Открытые боковые защитные бортики-предохранители (рычажок ходит строго МЕЖДУ ними, ничего не врезается!)
+		add_box(inter, Vector3(-0.044, 0.048, 0.03), Vector3(0.014, 0.068, 0.115), mats.mat_red_valve)
+		add_box(inter, Vector3(0.044, 0.048, 0.03), Vector3(0.014, 0.068, 0.115), mats.mat_red_valve)
+		add_box(inter, Vector3(0.0, 0.048, 0.092), Vector3(0.102, 0.068, 0.014), mats.mat_red_valve)
 	return {"lever": lever, "lamp": lamp}
 
 
@@ -282,36 +298,51 @@ static func build_clipboard_orders(parent: Node3D, pos: Vector3, rot_deg: Vector
 	add_box(inter, Vector3(0.11, 0.028, -0.13), Vector3(0.08, 0.016, 0.025), mats.mat_brass)
 
 
-# 9. Двухстворчатая чугунная топка с распахнутыми дверцами и раскалёнными углями (как на 2-м концепте!)
+# 9. Глубокая двухстворчатая чугунная топка с настоящей 3D-камерой сгорания внутри котла!
 static func build_firebox(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> OmniLight3D:
-	var inter := make_interactable(parent, pos, Vector3(0.55, 1.15, 1.65), action_id, "Чугунная топка котла", "[E/ЛКМ] Закинуть лопату угля")
-	# Массивная клёпаная рама топки
-	add_box(inter, Vector3(-0.12, 0.56, 0), Vector3(0.24, 0.16, 1.68), mats.mat_steel_rib)
-	add_box(inter, Vector3(-0.12, -0.52, 0), Vector3(0.24, 0.16, 1.68), mats.mat_steel_rib)
-	add_box(inter, Vector3(-0.12, 0.02, -0.76), Vector3(0.24, 1.1, 0.16), mats.mat_steel_rib)
-	add_box(inter, Vector3(-0.12, 0.02, 0.76), Vector3(0.24, 1.1, 0.16), mats.mat_steel_rib)
+	var inter := make_interactable(parent, pos, Vector3(0.65, 1.18, 1.65), action_id, "Чугунная топка котла", "[E/ЛКМ] Закинуть лопату угля")
+	# Массивная клёпаная рама портала топки (на уровне X = -0.82)
+	add_box(inter, Vector3(-0.08, 0.56, 0), Vector3(0.22, 0.16, 1.68), mats.mat_steel_rib)
+	add_box(inter, Vector3(-0.08, -0.52, 0), Vector3(0.22, 0.16, 1.68), mats.mat_steel_rib)
+	add_box(inter, Vector3(-0.08, 0.02, -0.76), Vector3(0.22, 1.12, 0.16), mats.mat_steel_rib)
+	add_box(inter, Vector3(-0.08, 0.02, 0.76), Vector3(0.22, 1.12, 0.16), mats.mat_steel_rib)
 
-	# Светящееся жерло топки + объёмные раскалённые угли
-	add_box(inter, Vector3(-0.16, 0.02, 0), Vector3(0.08, 0.92, 1.38), mats.mat_fire_embers)
-	for ci in range(7):
-		var cz := lerpf(-0.52, 0.52, float(ci) / 6.0)
-		var ch := 0.14 + fmod(float(ci) * 0.07, 0.16)
-		add_box(inter, Vector3(-0.08, -0.34 + ch * 0.4, cz), Vector3(0.18, ch, 0.22), mats.mat_fire_embers).rotation_degrees = Vector3(ci * 17, ci * 29, 12)
+	# ГЛУБОКАЯ ВНУТРЕННЯЯ КАМЕРА ТОПКИ (глубина ~1.0 м внутрь котла: X = -0.10..-1.05!)
+	add_box(inter, Vector3(-1.05, 0.02, 0), Vector3(0.1, 1.04, 1.48), mats.mat_boiler_soot) # Дальняя стенка топки
+	add_box(inter, Vector3(-0.58, 0.50, 0), Vector3(0.95, 0.08, 1.48), mats.mat_boiler_soot) # Свод топки
+	add_box(inter, Vector3(-0.58, -0.46, 0), Vector3(0.95, 0.08, 1.48), mats.mat_boiler_soot) # Под топки
+	add_box(inter, Vector3(-0.58, 0.02, -0.72), Vector3(0.95, 1.0, 0.08), mats.mat_boiler_soot)
+	add_box(inter, Vector3(-0.58, 0.02, 0.72), Vector3(0.95, 1.0, 0.08), mats.mat_boiler_soot)
 
-	# Две тяжёлые чугунные дверцы, распахнутые наружу на петлях!
-	var door_l := add_box(inter, Vector3(0.26, 0.02, -0.82), Vector3(0.68, 0.94, 0.08), mats.mat_armor_mid)
-	door_l.rotation_degrees.y = -22.0
-	var door_r := add_box(inter, Vector3(0.26, 0.02, 0.82), Vector3(0.68, 0.94, 0.08), mats.mat_armor_mid)
-	door_r.rotation_degrees.y = 22.0
-	# Задвижки на дверцах
-	add_box(inter, Vector3(0.54, 0.02, -0.94), Vector3(0.06, 0.24, 0.06), mats.mat_brass)
-	add_box(inter, Vector3(0.54, 0.02, 0.94), Vector3(0.06, 0.24, 0.06), mats.mat_brass)
+	# Чугунные колосники в глубине топки
+	for gz in [-0.52, -0.35, -0.17, 0.0, 0.17, 0.35, 0.52]:
+		add_box(inter, Vector3(-0.56, -0.39, gz), Vector3(0.86, 0.04, 0.05), mats.mat_steel_rib)
+
+	# Глубокий раскалённый слой углей и пламени (в 2 ряда в глубину топки!)
+	add_box(inter, Vector3(-0.62, -0.34, 0), Vector3(0.78, 0.12, 1.32), mats.mat_fire_embers)
+	add_box(inter, Vector3(-0.94, -0.14, 0), Vector3(0.14, 0.42, 1.24), mats.mat_fire_embers) # Зарево на дальней стенке
+	for row in [0, 1]:
+		var rx := -0.34 if row == 0 else -0.74
+		for ci in range(7):
+			var cz := lerpf(-0.54, 0.54, float(ci) / 6.0) + (0.06 if row == 1 else 0.0)
+			var ch := 0.12 + fmod(float(ci + row * 3) * 0.06, 0.15)
+			var c_mat := mats.mat_fire_embers if (ci + row) % 2 == 0 else mats.mat_coal
+			add_box(inter, Vector3(rx, -0.28 + ch * 0.35, cz), Vector3(0.22, ch, 0.22), c_mat).rotation_degrees = Vector3(ci * 19, ci * 31, 14)
+
+	# Две тяжёлые чугунные дверцы, распахнутые наружу на петлях
+	var door_l := add_box(inter, Vector3(0.28, 0.02, -0.82), Vector3(0.68, 0.94, 0.08), mats.mat_armor_mid)
+	door_l.rotation_degrees.y = -24.0
+	var door_r := add_box(inter, Vector3(0.28, 0.02, 0.82), Vector3(0.68, 0.94, 0.08), mats.mat_armor_mid)
+	door_r.rotation_degrees.y = 24.0
+	add_box(inter, Vector3(0.56, 0.02, -0.94), Vector3(0.06, 0.24, 0.06), mats.mat_brass)
+	add_box(inter, Vector3(0.56, 0.02, 0.94), Vector3(0.06, 0.24, 0.06), mats.mat_brass)
 
 	var fire_light := OmniLight3D.new()
-	fire_light.position = pos + Vector3(0.55, 0.05, 0.0)
+	fire_light.position = pos + Vector3(-0.22, 0.08, 0.0)
 	fire_light.light_color = Color(1.0, 0.42, 0.08)
-	fire_light.light_energy = 3.5
-	fire_light.omni_range = 8.0
+	fire_light.light_energy = 3.6
+	fire_light.light_specular = 0.20
+	fire_light.omni_range = 8.5
 	fire_light.shadow_enabled = true
 	parent.add_child(fire_light)
 	return fire_light
@@ -408,30 +439,36 @@ static func build_steam_engine_oiler(parent: Node3D, pos: Vector3, mats: Procedu
 	add_cyl(inter, Vector3(-0.18, 0.04, 0), 0.024, 0.024, 0.36, mats.mat_copper, Vector3(0, 0, 90))
 
 
-# 15. Фланцевый узел паровой магистрали (подключён трубами к полу и двигателю — ничего не висит!)
+# 15. Фланцевый узел паровой магистрали (чистый Т-образный тройник со спицевым вентилем, без пересечения с маховиком!)
 static func build_pipe_repair_joint(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> MeshInstance3D:
-	# Вертикальная опора-стояк от пола до узла и отвод в двигатель
-	add_cyl(parent, Vector3(pos.x - 0.06, pos.y * 0.5, pos.z), 0.08, 0.08, pos.y, mats.mat_copper)
-	add_cyl(parent, Vector3(pos.x - 0.06, 0.04, pos.z), 0.18, 0.2, 0.08, mats.mat_steel_rib) # Фланец в пол
-	add_cyl(parent, Vector3(pos.x - 0.34, pos.y, pos.z), 0.09, 0.09, 0.65, mats.mat_copper, Vector3(0, 0, 90)) # Вход в двигатель
-	var inter := make_interactable(parent, pos, Vector3(0.44, 0.68, 0.68), action_id, "Узел паровой магистрали", "[E/ЛКМ] Затянуть прорыв пара (1 запчасть)")
-	add_cyl(inter, Vector3(-0.06, 0, 0), 0.12, 0.12, 0.85, mats.mat_copper, Vector3(90, 0, 0))
-	add_cyl(inter, Vector3(-0.06, 0, -0.06), 0.19, 0.19, 0.05, mats.mat_steel_rib, Vector3(90, 0, 0))
-	add_cyl(inter, Vector3(-0.06, 0, 0.06), 0.19, 0.19, 0.05, mats.mat_steel_rib, Vector3(90, 0, 0))
-	# Красный вентиль на оси, выходящей из фланца
-	add_cyl(inter, Vector3(0.05, 0, 0), 0.025, 0.025, 0.18, mats.mat_steel_rib, Vector3(0, 0, 90))
+	# Вертикальный стояк от пола до узла и горизонтальный ввод в динамо-двигатель
+	add_cyl(parent, Vector3(pos.x - 0.06, pos.y * 0.5, pos.z), 0.075, 0.075, pos.y, mats.mat_copper)
+	add_cyl(parent, Vector3(pos.x - 0.06, 0.04, pos.z), 0.17, 0.19, 0.08, mats.mat_steel_rib)
+	add_cyl(parent, Vector3(pos.x - 0.42, pos.y, pos.z), 0.085, 0.085, 0.78, mats.mat_copper, Vector3(0, 0, 90))
+	var inter := make_interactable(parent, pos, Vector3(0.46, 0.68, 0.68), action_id, "Узел паровой магистрали", "[E/ЛКМ] Затянуть прорыв пара (1 запчасть)")
+	# Латунный корпус-тройник и два болтовых фланца
+	add_cyl(inter, Vector3(-0.06, 0, 0), 0.13, 0.13, 0.44, mats.mat_brass, Vector3(90, 0, 0))
+	add_cyl(inter, Vector3(-0.06, 0, -0.22), 0.18, 0.18, 0.06, mats.mat_steel_rib, Vector3(90, 0, 0))
+	add_cyl(inter, Vector3(-0.06, 0, 0.22), 0.18, 0.18, 0.06, mats.mat_steel_rib, Vector3(90, 0, 0))
+	# Полноценный красный вентиль со ступицей и 4 спицами
+	add_cyl(inter, Vector3(0.06, 0, 0), 0.028, 0.032, 0.22, mats.mat_steel_rib, Vector3(0, 0, 90))
+	var wheel := Node3D.new()
+	wheel.position = Vector3(0.17, 0, 0)
+	wheel.rotation_degrees = Vector3(0, 0, -90)
+	inter.add_child(wheel)
 	var rim := MeshInstance3D.new()
 	var tor := TorusMesh.new()
-	tor.inner_radius = 0.13
-	tor.outer_radius = 0.17
+	tor.inner_radius = 0.14
+	tor.outer_radius = 0.18
 	rim.mesh = tor
 	rim.material_override = mats.mat_red_valve
-	rim.position = Vector3(0.14, 0, 0)
-	rim.rotation_degrees = Vector3(0, 0, 90)
-	inter.add_child(rim)
-	# Стойка под сигнальную лампу на трубе
-	add_cyl(inter, Vector3(-0.06, 0.22, 0), 0.025, 0.03, 0.26, mats.mat_steel_rib)
-	return add_sphere(inter, Vector3(-0.06, 0.38, 0), 0.06, mats.mat_green_glow)
+	wheel.add_child(rim)
+	add_cyl(wheel, Vector3.ZERO, 0.04, 0.04, 0.06, mats.mat_armor_mid)
+	for ang in [0.0, 90.0]:
+		add_box(wheel, Vector3.ZERO, Vector3(0.32, 0.028, 0.028), mats.mat_red_valve).rotation_degrees.y = ang
+	# Стойка под сигнальную лампу сверху узла
+	add_cyl(inter, Vector3(-0.06, 0.22, 0), 0.025, 0.03, 0.22, mats.mat_steel_rib)
+	return add_sphere(inter, Vector3(-0.06, 0.36, 0), 0.055, mats.mat_green_glow)
 
 
 # 16. Сварочный пост брони на левой бронестене (баллон стоит прямо на полу Y=0!)
@@ -526,7 +563,7 @@ static func build_water_tank(parent: Node3D, pos: Vector3, mats: ProceduralMater
 	for by in [0.45, 1.35, 2.25]:
 		add_cyl(parent, pos + Vector3(0, by, 0), 0.89, 0.89, 0.09, mats.mat_steel_rib)
 	add_cyl(parent, pos + Vector3(0.84, 1.2, 0), 0.06, 0.06, 0.24, mats.mat_copper, Vector3(0, 0, 90))
-	build_handwheel(parent, pos + Vector3(0.92, 1.2, 0), 0.22, Vector3(0, 0, -90), mats.mat_blue_glow, mats, action_id, "Магистраль водяного бака", "[E/ЛКМ] Проверить резерв воды")
+	build_handwheel(parent, pos + Vector3(0.92, 1.2, 0), 0.22, Vector3(0, 0, -90), mats.mat_blue_valve, mats, action_id, "Магистраль водяного бака", "[E/ЛКМ] Проверить резерв воды")
 
 
 # 24. Стеллаж с ящиками и запчастями
