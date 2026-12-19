@@ -1,6 +1,50 @@
 extends RefCounted
 class_name PropFactory
 
+const KITBASH_DIR := "res://assets/models/kitbash_rivets_plaques/individual/"
+static var _kitbash_cache: Dictionary = {}
+
+
+# Загружает и кеширует .glb ассет из kitbash_rivets_plaques/individual/ (поддерживает и импортированный PackedScene, и прямой GLTFDocument)
+static func place_kitbash(parent: Node3D, filename: String, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO, uniform_scale: float = 1.0) -> Node3D:
+	var res_path := KITBASH_DIR + filename
+	var proto: Node3D = null
+
+	if _kitbash_cache.has(filename):
+		proto = _kitbash_cache[filename]
+	else:
+		if ResourceLoader.exists(res_path):
+			var packed := ResourceLoader.load(res_path)
+			if packed is PackedScene:
+				proto = packed.instantiate() as Node3D
+		if proto == null:
+			var abs_path := ProjectSettings.globalize_path(res_path)
+			if FileAccess.file_exists(abs_path):
+				var doc := GLTFDocument.new()
+				var state := GLTFState.new()
+				if doc.append_from_file(abs_path, state) == OK:
+					proto = doc.generate_scene(state) as Node3D
+		if proto != null:
+			_kitbash_cache[filename] = proto
+
+	if proto == null:
+		return null
+
+	var inst := proto.duplicate() as Node3D
+	inst.position = pos
+	inst.rotation_degrees = rot_deg
+	inst.scale = Vector3.ONE * uniform_scale
+	parent.add_child(inst)
+	return inst
+
+
+static func clear_kitbash_cache() -> void:
+	for key in _kitbash_cache.keys():
+		var node = _kitbash_cache[key]
+		if node is Node and is_instance_valid(node):
+			node.free()
+	_kitbash_cache.clear()
+
 
 static func add_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material, with_collision: bool = false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

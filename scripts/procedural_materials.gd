@@ -40,13 +40,37 @@ func _init() -> void:
 	var map_tex := _gen_route_map_tex(256)
 	var paper_tex := _gen_paper_orders_tex(128)
 
-	mat_armor_riveted = _make_textured_mat(armor_tex, 0.72, 0.62, Vector3(2.2, 1.8, 2.2), true)
-	mat_armor_mid = _make_textured_mat(armor_mid_tex, 0.7, 0.56, Vector3(1.5, 1.5, 1.5), true)
-	mat_steel_rib = _make_mat(Color(0.17, 0.18, 0.2), 0.82, 0.48)
-	mat_floor_grate = _make_textured_mat(floor_tex, 0.68, 0.65, Vector3(3.0, 1.0, 6.0), true)
+	var gun_alb := _load_tex("res://assets/textures/kitbash_rivets_plaques/gunmetal_albedo.png")
+	var gun_nrm := _load_tex("res://assets/textures/kitbash_rivets_plaques/gunmetal_normal.png")
+	var gun_met := _load_tex("res://assets/textures/kitbash_rivets_plaques/gunmetal_metallic.png")
+	var gun_rgh := _load_tex("res://assets/textures/kitbash_rivets_plaques/gunmetal_roughness.png")
 
-	mat_copper = _make_mat(Color(0.58, 0.31, 0.18), 0.88, 0.34)
-	mat_brass = _make_mat(Color(0.72, 0.56, 0.23), 0.88, 0.28)
+	var brs_alb := _load_tex("res://assets/textures/kitbash_rivets_plaques/brass_albedo.png")
+	var brs_nrm := _load_tex("res://assets/textures/kitbash_rivets_plaques/brass_normal.png")
+	var brs_met := _load_tex("res://assets/textures/kitbash_rivets_plaques/brass_metallic.png")
+	var brs_rgh := _load_tex("res://assets/textures/kitbash_rivets_plaques/brass_roughness.png")
+
+	if gun_alb != null:
+		mat_armor_riveted = _make_pbr_mat(gun_alb, gun_nrm, gun_met, gun_rgh, Color(0.86, 0.88, 0.92), 0.85, 0.72, Vector3(0.42, 0.42, 0.42), true)
+		mat_armor_mid = _make_pbr_mat(gun_alb, gun_nrm, gun_met, gun_rgh, Color(1.15, 1.18, 1.22), 0.82, 0.65, Vector3(0.55, 0.55, 0.55), true)
+		mat_steel_rib = _make_pbr_mat(gun_alb, gun_nrm, gun_met, gun_rgh, Color(0.72, 0.74, 0.78), 0.9, 0.55, Vector3(0.75, 0.75, 0.75), true)
+	else:
+		mat_armor_riveted = _make_textured_mat(armor_tex, 0.72, 0.62, Vector3(2.2, 1.8, 2.2), true)
+		mat_armor_mid = _make_textured_mat(armor_mid_tex, 0.7, 0.56, Vector3(1.5, 1.5, 1.5), true)
+		mat_steel_rib = _make_mat(Color(0.17, 0.18, 0.2), 0.82, 0.48)
+
+	mat_floor_grate = _make_textured_mat(floor_tex, 0.68, 0.65, Vector3(3.0, 1.0, 6.0), true)
+	if gun_nrm != null:
+		mat_floor_grate.normal_enabled = true
+		mat_floor_grate.normal_texture = gun_nrm
+		mat_floor_grate.normal_scale = 0.65
+
+	if brs_alb != null:
+		mat_brass = _make_pbr_mat(brs_alb, brs_nrm, brs_met, brs_rgh, Color(1.05, 0.96, 0.82), 0.92, 0.42, Vector3(0.8, 0.8, 0.8), true)
+		mat_copper = _make_pbr_mat(brs_alb, brs_nrm, brs_met, brs_rgh, Color(0.95, 0.52, 0.34), 0.92, 0.44, Vector3(0.8, 0.8, 0.8), true)
+	else:
+		mat_copper = _make_mat(Color(0.58, 0.31, 0.18), 0.88, 0.34)
+		mat_brass = _make_mat(Color(0.72, 0.56, 0.23), 0.88, 0.28)
 	mat_red_valve = _make_mat(Color(0.62, 0.11, 0.09), 0.38, 0.48)
 	mat_coal = _make_mat(Color(0.045, 0.045, 0.055), 0.22, 0.82)
 	mat_wood = _make_textured_mat(wood_tex, 0.05, 0.84, Vector3(1.5, 1.5, 1.5), true)
@@ -109,6 +133,38 @@ func _make_emissive(col: Color, energy: float) -> StandardMaterial3D:
 	m.emission = col
 	m.emission_energy_multiplier = energy
 	m.roughness = 0.25
+	return m
+
+
+func _load_tex(res_path: String) -> Texture2D:
+	if ResourceLoader.exists(res_path):
+		var res := ResourceLoader.load(res_path)
+		if res is Texture2D:
+			return res
+	var abs_path := ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_path):
+		var img := Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+func _make_pbr_mat(alb: Texture2D, nrm: Texture2D, met: Texture2D, rgh: Texture2D, tint: Color, metal_val: float, rough_val: float, uv_scale: Vector3, triplanar: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = alb
+	m.albedo_color = tint
+	m.metallic = metal_val
+	m.roughness = rough_val
+	if met != null:
+		m.metallic_texture = met
+	if rgh != null:
+		m.roughness_texture = rgh
+	if nrm != null:
+		m.normal_enabled = true
+		m.normal_texture = nrm
+		m.normal_scale = 1.15
+	m.uv1_scale = uv_scale
+	m.uv1_triplanar = triplanar
 	return m
 
 

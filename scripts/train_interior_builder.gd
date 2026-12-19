@@ -71,6 +71,7 @@ func _ready() -> void:
 	_build_zone4_turret_post()
 	_build_zone5_living_quarters()
 	_build_zone6_tender_airlock()
+	_build_kitbash_plaques_and_rivets()
 	_build_exterior_scroller()
 
 
@@ -523,6 +524,11 @@ func _build_upper_turret_deck() -> void:
 	upper_turret_label.modulate = Color(0.45, 1.0, 0.6)
 	upper_dome_pitch.add_child(upper_turret_label)
 
+	# Табличка ОРУДИЙНЫЙ ПОСТ прямо на вращающейся маске пушки и полосы заклёпок на куполе!
+	PropFactory.place_kitbash(upper_dome_pitch, "Plaque_Turret_Sector.glb", Vector3(0.0, 1.24, -dome_r + 0.15), Vector3(90, 0, 0), 1.35)
+	PropFactory.place_kitbash(upper_dome_pitch, "Rivet_Strip_Long_8.glb", Vector3(-0.76, -0.35, -dome_r + 0.14), Vector3(90, 0, 90), 1.4)
+	PropFactory.place_kitbash(upper_dome_pitch, "Rivet_Strip_Long_8.glb", Vector3(0.76, -0.35, -dome_r + 0.14), Vector3(90, 0, 90), 1.4)
+
 	PropFactory.build_caged_lamp(upper_dome_pitch, Vector3(0.0, 2.02, 0.0), 2.8, mats, cabin_lights, cabin_lamp_meshes)
 
 	# --- 4. КОМАНДИРСКАЯ ТУМБА КУПОЛА С 3D-ВЕНТИЛЯМИ И ЗАЩИЩЁННЫМИ ТУМБЛЕРАМИ ---
@@ -586,6 +592,73 @@ func _build_zone6_tender_airlock() -> void:
 	PropFactory.build_gear_rack(self, Vector3(2.52, 1.48, 50.0), Vector3.ZERO, mats, "gear_rack")
 	PropFactory.build_airlock_door(self, Vector3(0.0, 1.22, 51.88), mats, "airlock_door")
 	_add_label3d(Vector3(0.0, 2.7, 51.82), 180.0, "ШЛЮЗ ВЫХОДА НА ПУТИ", 26)
+
+
+# ==============================================================================
+# РАССТАНОВКА .GLB ТАБЛИЧЕК, ЗАКЛЁПОК, БОЛТОВ И БРОНЕЗАПЛАТОК ПО ВСЕМУ ПОЕЗДУ
+# ==============================================================================
+func _build_kitbash_plaques_and_rivets() -> void:
+	# --- ОТСЕК 1: БРОНЕРУБКА УПРАВЛЕНИЯ ---
+	# Главная заводская табличка «БП-04 «ЖЕЛЕЗНЫЙ»» в центре над двумя смотровыми щелями!
+	PropFactory.place_kitbash(self, "Plaque_Serial_Loco.glb", Vector3(0.0, 2.26, -5.85), Vector3(90, 0, 0), 1.75)
+
+	# Таблички прямо на основном пульте и крыльях управления
+	PropFactory.place_kitbash(self, "Plaque_Control_Throttle.glb", Vector3(1.02, 0.98, -5.22), Vector3(25, 0, 0), 1.55)
+	PropFactory.place_kitbash(self, "Plaque_Control_Brakes.glb", Vector3(-0.92, 0.98, -5.22), Vector3(25, 0, 0), 1.55)
+	PropFactory.place_kitbash(self, "Plaque_Control_Shutters.glb", Vector3(2.67, 1.45, -3.72), Vector3(90, -90, 0), 1.75)
+
+	# Таблички на левой стене рубки над вентилями пара и воды
+	PropFactory.place_kitbash(self, "Plaque_Steam_Pressure.glb", Vector3(-2.67, 2.02, -3.8), Vector3(90, 90, 0), 1.45)
+	PropFactory.place_kitbash(self, "Plaque_Emergency_Release.glb", Vector3(-2.67, 1.08, -3.15), Vector3(90, 90, 0), 1.35)
+
+	# Полосы заклёпок, уголки и тяжёлые болты на рамах смотровых щелей и пульте рубки
+	for sx in [-1.1, 1.1]:
+		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(sx, 2.03, -5.85), Vector3(90, 0, 0), 1.85)
+		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(sx, 1.41, -5.85), Vector3(90, 0, 0), 1.85)
+		PropFactory.place_kitbash(self, "Bolt_Hex_Heavy.glb", Vector3(sx - 0.80, 1.98, -5.84), Vector3(90, 0, 0), 1.3)
+		PropFactory.place_kitbash(self, "Bolt_Hex_Heavy.glb", Vector3(sx + 0.80, 1.98, -5.84), Vector3(90, 0, 0), 1.3)
+		PropFactory.place_kitbash(self, "Bolt_Hex_Heavy.glb", Vector3(sx - 0.80, 1.46, -5.84), Vector3(90, 0, 0), 1.3)
+		PropFactory.place_kitbash(self, "Bolt_Hex_Heavy.glb", Vector3(sx + 0.80, 1.46, -5.84), Vector3(90, 0, 0), 1.3)
+
+	PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(-1.4, 0.90, -4.60), Vector3(90, 0, 0), 1.6)
+	PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(0.0, 0.90, -4.60), Vector3(90, 0, 0), 1.6)
+	PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(1.4, 0.90, -4.60), Vector3(90, 0, 0), 1.6)
+
+	# --- ОТСЕК 2: КОТЕЛЬНАЯ И ТОПКА ---
+	PropFactory.place_kitbash(self, "Plaque_Firebox_Caution.glb", Vector3(-0.81, 1.86, 6.0), Vector3(90, 90, 0), 1.75)
+	PropFactory.place_kitbash(self, "Plaque_Steam_Pressure.glb", Vector3(-0.81, 2.38, 6.72), Vector3(90, 90, 0), 1.45)
+	PropFactory.place_kitbash(self, "Plaque_Emergency_Release.glb", Vector3(-0.81, 1.72, 7.65), Vector3(90, 90, 0), 1.35)
+	for bz in [4.1, 7.9]:
+		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(-0.81, 1.5, bz), Vector3(90, 90, 90), 2.2)
+
+	# --- ОТСЕК 3: МАШИННО-РЕМОНТНЫЙ ОТСЕК ---
+	PropFactory.place_kitbash(self, "Plaque_Danger_HighVoltage.glb", Vector3(2.67, 2.28, 12.1), Vector3(90, -90, 0), 1.65)
+	PropFactory.place_kitbash(self, "Plaque_Blank_Stenciled.glb", Vector3(2.67, 1.72, 14.8), Vector3(90, -90, 0), 1.55)
+	# Настоящие стальные бронезаплатки на сварочном посту и вдоль бортов!
+	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(-0.86, 1.25, 16.4), Vector3(90, 90, 0), 1.85)
+	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(-2.67, 1.75, 11.4), Vector3(90, 90, 0), 2.0)
+	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(2.67, 1.45, 16.8), Vector3(90, -90, 0), 1.8)
+
+	# --- ОТСЕК 4 И 2-Й ЯРУС: БОЕВОЙ ПОСТ И БРОНЕКУПОЛ ---
+	PropFactory.place_kitbash(self, "Plaque_Turret_Sector.glb", Vector3(-2.67, 1.78, 23.6), Vector3(90, 90, 0), 1.65)
+	PropFactory.place_kitbash(self, "Plaque_Turret_Sector.glb", Vector3(1.65, 1.88, 26.07), Vector3(90, 180, 0), 1.4)
+	# Табличка на командирской тумбе 2-го яруса
+	PropFactory.place_kitbash(self, "Plaque_Turret_Sector.glb", Vector3(-1.42, 4.32, 24.74), Vector3(90, 180, 0), 1.45)
+
+	# --- ОТСЕК 5 И 6: ПЕРЕБОРКИ, СКЛАД И ШЛЮЗ ---
+	PropFactory.place_kitbash(self, "Plaque_Serial_Loco.glb", Vector3(0.0, 2.95, 51.98), Vector3(90, 180, 0), 1.5)
+	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(-2.67, 1.65, 36.2), Vector3(90, 90, 0), 1.9)
+	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(2.67, 1.65, 42.2), Vector3(90, -90, 0), 1.9)
+
+	# Заклёпочные полосы и угловые кронштейны на переборках между отсеками
+	for bz in [2.0, 10.0, 18.0, 20.0, 29.0, 38.0, 40.0]:
+		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(-1.55, 1.4, bz - 0.13), Vector3(90, 180, 90), 2.1)
+		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(1.55, 1.4, bz - 0.13), Vector3(90, 180, 90), 2.1)
+		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(-1.55, 1.4, bz + 0.13), Vector3(90, 0, 90), 2.1)
+		PropFactory.place_kitbash(self, "Rivet_Strip_Long_8.glb", Vector3(1.55, 1.4, bz + 0.13), Vector3(90, 0, 90), 2.1)
+
+	# Освобождаем временный кеш шаблонов, чтобы не было утечек памяти при выходе
+	PropFactory.clear_kitbash_cache()
 
 
 # ==============================================================================
