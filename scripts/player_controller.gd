@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 @export var walk_speed: float = 4.2
 @export var sprint_speed: float = 6.6
+@export var climb_speed: float = 3.5
 @export var mouse_sensitivity: float = 0.0022
 @export var train_systems_path: NodePath
 
@@ -13,17 +14,26 @@ var train_systems: TrainSystems
 var current_target: Interactable = null
 var _rumble_time: float = 0.0
 var _base_head_y: float = 0.72
+var _ladder_overlap_count: int = 0
 
 signal target_changed(prompt: String)
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	floor_max_angle = deg_to_rad(64.0)
-	floor_snap_length = 0.25
+	floor_max_angle = deg_to_rad(50.0)
+	floor_snap_length = 0.2
 	_base_head_y = head.position.y
 	if train_systems_path != NodePath():
 		train_systems = get_node(train_systems_path) as TrainSystems
+
+
+func set_on_ladder(active: bool) -> void:
+	_ladder_overlap_count = maxi(0, _ladder_overlap_count + (1 if active else -1))
+
+
+func is_on_ladder() -> bool:
+	return _ladder_overlap_count > 0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -50,19 +60,42 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
-		velocity.y -= 9.8 * delta
-
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var current_speed := sprint_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
 
-	if direction != Vector3.ZERO:
-		velocity.x = direction.x * current_speed
-		velocity.z = direction.z * current_speed
+	if is_on_ladder():
+		# Вертикальная лестница: W/Space вверх, S (или взгляд вниз + W) вниз, A/D и выход наверху — свободно!
+		var forward_in := -input_dir.y # +1 при W, -1 при S
+		var looking_down := head.rotation.x < deg_to_rad(-28.0)
+		var climb_vel := 0.0
+
+		if Input.is_key_pressed(KEY_SPACE):
+			climb_vel = climb_speed
+		elif forward_in > 0.1:
+			if looking_down:
+				climb_vel = -climb_speed
+			elif global_position.y < 4.52:
+				climb_vel = climb_speed
+		elif forward_in < -0.1:
+			if not (is_on_floor() and global_position.y < 1.2):
+				climb_vel = -climb_speed
+
+		velocity.y = climb_vel
+		# На вершине или внизу позволяем свободно сойти с лестницы
+		var horiz_speed := walk_speed * 0.72
+		velocity.x = direction.x * horiz_speed
+		velocity.z = direction.z * horiz_speed
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, current_speed * 8.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, current_speed * 8.0 * delta)
+		if not is_on_floor():
+			velocity.y -= 9.8 * delta
+
+		var current_speed := sprint_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
+		if direction != Vector3.ZERO:
+			velocity.x = direction.x * current_speed
+			velocity.z = direction.z * current_speed
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, current_speed * 8.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, current_speed * 8.0 * delta)
 
 	move_and_slide()
 	_update_interaction_ray()
