@@ -117,3 +117,19 @@ offset_bottom = 145.0
 [node name="StatusLabel" type="Label" parent="HUD/StatusPanel"]
 layout_mode = 2
 text = "Загрузка телеметрии..."
+
+[node name="AlertPanel" type="PanelContainer" parent="HUD"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -520.0
+offset_top = 14.0
+offset_right = -14.0
+offset_bottom = 148.0
+
+[node name="AlertLabel" type="Label" parent="HUD/AlertPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
+text = ""
+autowrap_mode = 3

@@ -8,6 +8,9 @@ var train_systems: TrainSystems
 var throttle_handle: Node3D
 var reverser_handle: Node3D
 var brake_handle: Node3D
+var lower_aim_wheel: Node3D
+var upper_aim_wheel: Node3D
+var upper_elev_wheel: Node3D
 var shutter_left: Node3D
 var shutter_right: Node3D
 var firebox_light: OmniLight3D
@@ -170,6 +173,84 @@ func _add_interactable(parent: Node3D, pos: Vector3, size: Vector3, mat: Materia
 	return inter
 
 
+# Создаёт полноценный 3D-вентиль/маховик (обод TorusMesh + ступица + 4 спицы) с возвратом вращающегося узла колеса
+func _add_interactable_handwheel(parent: Node3D, pos: Vector3, radius: float, rot_deg: Vector3, mat: Material, action_id: String, display_name: String, hint: String, alt_hint: String = "") -> Node3D:
+	var inter := Interactable.new()
+	inter.action_id = action_id
+	inter.display_name = display_name
+	inter.hint_text = hint
+	inter.alt_hint_text = alt_hint
+	inter.position = pos
+	inter.rotation_degrees = rot_deg
+
+	var col := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = radius * 1.15
+	shape.height = 0.22
+	col.shape = shape
+	inter.add_child(col)
+
+	# Неподвижная стойка-вал под вентилем
+	var shaft := MeshInstance3D.new()
+	var scyl := CylinderMesh.new()
+	scyl.top_radius = radius * 0.16
+	scyl.bottom_radius = radius * 0.2
+	scyl.height = 0.22
+	shaft.mesh = scyl
+	shaft.material_override = mat_steel_dark
+	shaft.position = Vector3(0.0, -0.09, 0.0)
+	inter.add_child(shaft)
+
+	# Вращающийся узел маховика/вентиля
+	var wheel := Node3D.new()
+	wheel.position = Vector3(0.0, 0.04, 0.0)
+	inter.add_child(wheel)
+
+	# Обод вентиля (TorusMesh)
+	var rim := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = radius * 0.78
+	torus.outer_radius = radius
+	torus.rings = 16
+	torus.ring_segments = 10
+	rim.mesh = torus
+	rim.material_override = mat
+	wheel.add_child(rim)
+
+	# Центральная ступица
+	var hub := MeshInstance3D.new()
+	var hcyl := CylinderMesh.new()
+	hcyl.top_radius = radius * 0.22
+	hcyl.bottom_radius = radius * 0.22
+	hcyl.height = 0.07
+	hub.mesh = hcyl
+	hub.material_override = mat_steel_mid
+	wheel.add_child(hub)
+
+	# 4 спицы крест-накрест + ручка-крутилка на ободе (чтобы вращение было отлично заметно!)
+	for ang in [0.0, 90.0]:
+		var spoke := MeshInstance3D.new()
+		var sbox := BoxMesh.new()
+		sbox.size = Vector3(radius * 1.72, 0.035, 0.035)
+		spoke.mesh = sbox
+		spoke.material_override = mat
+		spoke.rotation_degrees.y = ang
+		wheel.add_child(spoke)
+
+	var knob := MeshInstance3D.new()
+	var kcyl := CylinderMesh.new()
+	kcyl.top_radius = 0.024
+	kcyl.bottom_radius = 0.024
+	kcyl.height = 0.1
+	knob.mesh = kcyl
+	knob.material_override = mat_steel_dark
+	knob.position = Vector3(radius * 0.88, 0.06, 0.0)
+	wheel.add_child(knob)
+
+	parent.add_child(inter)
+	return wheel
+
+
 func _add_ceiling_lamp(pos: Vector3, energy: float = 2.1) -> void:
 	var bulb := _add_box(self, pos + Vector3(0, 0.1, 0), Vector3(0.32, 0.16, 0.32), mat_lamp_warm, false)
 	cabin_lamp_meshes.append(bulb)
@@ -290,17 +371,17 @@ func _build_monstrous_hull() -> void:
 	_build_bulkhead(10.0, w, h, 1.8, "ОТСЕК 3: МАШИННЫЙ И РЕМОНТ", "ОТСЕК 2: КОТЕЛЬНАЯ")
 	_build_bulkhead(29.0, w, h, 1.8, "ОТСЕК 5: ЖИЛОЙ ОТСЕК", "ОТСЕК 4: БОЕВОЙ ПОСТ")
 
-	# Передняя бронестенка (Z = -6.0) с двумя узкими смотровыми бронещелями
-	_add_box(self, Vector3(0, 0.85, -6.0), Vector3(w, 1.7, 0.28), mat_steel_dark, true)
-	_add_box(self, Vector3(0, 2.75, -6.0), Vector3(w, 1.3, 0.28), mat_steel_dark, true)
-	# Стойки между щелями (щели X = -1.7..-0.35 и +0.35..+1.7, Y = 1.7..2.1)
-	_add_box(self, Vector3(0.0, 1.9, -6.0), Vector3(0.7, 0.4, 0.28), mat_steel_dark, true)
-	_add_box(self, Vector3(-2.2, 1.9, -6.0), Vector3(1.0, 0.4, 0.28), mat_steel_dark, true)
-	_add_box(self, Vector3(2.2, 1.9, -6.0), Vector3(1.0, 0.4, 0.28), mat_steel_dark, true)
+	# Передняя бронестенка (Z = -6.0) с двумя узкими смотровыми бронещелями на уровне глаз (Y = 1.48..1.96)
+	_add_box(self, Vector3(0, 0.74, -6.0), Vector3(w, 1.48, 0.28), mat_steel_dark, true)
+	_add_box(self, Vector3(0, 2.68, -6.0), Vector3(w, 1.44, 0.28), mat_steel_dark, true)
+	# Стойки между щелями (щели X = -1.85..-0.35 и +0.35..+1.85, Y = 1.48..1.96)
+	_add_box(self, Vector3(0.0, 1.72, -6.0), Vector3(0.7, 0.48, 0.28), mat_steel_dark, true)
+	_add_box(self, Vector3(-2.275, 1.72, -6.0), Vector3(0.85, 0.48, 0.28), mat_steel_dark, true)
+	_add_box(self, Vector3(2.275, 1.72, -6.0), Vector3(0.85, 0.48, 0.28), mat_steel_dark, true)
 
-	# Бронешторки
-	shutter_left = _add_box(self, Vector3(-1.02, 2.32, -5.82), Vector3(1.42, 0.42, 0.06), mat_steel_mid, false)
-	shutter_right = _add_box(self, Vector3(1.02, 2.32, -5.82), Vector3(1.42, 0.42, 0.06), mat_steel_mid, false)
+	# Бронешторки (при открытии полностью уходят наверх за раму щели, ничего не перекрывая!)
+	shutter_left = _add_box(self, Vector3(-1.1, 2.26, -5.82), Vector3(1.56, 0.50, 0.06), mat_steel_mid, false)
+	shutter_right = _add_box(self, Vector3(1.1, 2.26, -5.82), Vector3(1.56, 0.50, 0.06), mat_steel_mid, false)
 
 	# Задняя бронестенка поезда (Z = 52.0)
 	_add_box(self, Vector3(0, h * 0.5, 52.12), Vector3(w, h, 0.24), mat_steel_dark, true)
@@ -379,9 +460,9 @@ func _build_zone1_control_cab() -> void:
 	_add_interactable(self, Vector3(2.1, 1.06, -2.85), Vector3(0.55, 0.08, 0.55), mat_wood, "route_orders", "Маршрутные листы и приказы", "[E/ЛКМ] Прочитать")
 	_add_interactable(self, Vector3(2.55, 1.55, -2.1), Vector3(0.18, 0.42, 0.24), mat_steel_dark, "intercom", "Броневой интерком", "[E/ЛКМ] Проверить связь с отсеками")
 
-	# Вентили подачи воды и сброса пара (левая стена рубки)
-	_add_interactable(self, Vector3(-2.52, 1.55, -3.8), Vector3(0.16, 0.4, 0.4), mat_red_valve, "water_valve", "Вентиль подачи воды в котёл", "[E/ЛКМ] Открыть / Закрыть")
-	_add_interactable(self, Vector3(-2.52, 1.05, -3.8), Vector3(0.16, 0.4, 0.4), mat_red_valve, "steam_vent", "Клапан стравливания пара", "[E/ЛКМ] Открыть / Закрыть")
+	# Вентили подачи воды и сброса пара (левая стена рубки — настоящие 3D-вентили!)
+	_add_interactable_handwheel(self, Vector3(-2.54, 1.55, -3.8), 0.22, Vector3(0, 0, -90), mat_red_valve, "water_valve", "Вентиль подачи воды в котёл", "[E/ЛКМ] Открыть / Закрыть")
+	_add_interactable_handwheel(self, Vector3(-2.54, 1.05, -3.8), 0.22, Vector3(0, 0, -90), mat_red_valve, "steam_vent", "Клапан стравливания пара", "[E/ЛКМ] Открыть / Закрыть")
 
 	# Главный прожектор наружу
 	headlight_spot = SpotLight3D.new()
@@ -495,11 +576,11 @@ func _build_zone4_turret_post() -> void:
 	_add_box(turret_ring, Vector3(0, 0.35, 0), Vector3(1.8, 0.45, 1.8), mat_steel_mid, false)
 	_add_box(turret_ring, Vector3(0, -0.35, -0.35), Vector3(0.24, 0.95, 0.24), mat_brass, false) # Перископ
 
-	# Пульт наведения и спуска нижнего орудия (слева)
+	# Пульт наведения и спуска нижнего орудия (слева) — вращение через 3D-вентиль/маховик!
 	_add_box(self, Vector3(-1.8, 0.55, 23.6), Vector3(1.2, 1.1, 2.2), mat_steel_dark, true)
-	_add_interactable(
-		self, Vector3(-1.45, 1.22, 23.0), Vector3(0.35, 0.35, 0.35), mat_brass,
-		"turret_aim", "Привод поворота башни и купола", "[Удерж. E/ЛКМ] Вправо", "[Удерж. Q/ПКМ] Влево"
+	lower_aim_wheel = _add_interactable_handwheel(
+		self, Vector3(-1.38, 1.24, 23.0), 0.24, Vector3(0, 0, -45), mat_brass,
+		"turret_aim", "Вентиль поворота башни и купола", "[Удерж. E/ЛКМ] Вправо", "[Удерж. Q/ПКМ] Влево"
 	)
 	_add_interactable(
 		self, Vector3(-1.45, 1.22, 24.0), Vector3(0.32, 0.28, 0.32), mat_red_valve,
@@ -696,15 +777,15 @@ func _build_upper_turret_deck() -> void:
 	var ped_pos := Vector3(-1.42, deck_y, 25.4)
 	_add_box(self, ped_pos + Vector3(0.0, 0.52, 0.0), Vector3(1.1, 1.04, 1.25), mat_steel_dark, true)
 
-	# Главный маховик горизонтального вращения купола и башни (360°)
-	_add_interactable(
-		self, ped_pos + Vector3(-0.28, 1.18, -0.35), Vector3(0.34, 0.32, 0.34), mat_brass,
-		"upper_turret_aim", "Поворот бронекупола (360°)", "[Удерж. E/ЛКМ] Вправо", "[Удерж. Q/ПКМ] Влево"
+	# Главный вентиль-маховик горизонтального вращения купола и башни (360°)
+	upper_aim_wheel = _add_interactable_handwheel(
+		self, ped_pos + Vector3(-0.30, 1.18, -0.35), 0.24, Vector3(28, 0, 0), mat_brass,
+		"upper_turret_aim", "Вентиль поворота бронекупола (360°)", "[Удерж. E/ЛКМ] Вправо", "[Удерж. Q/ПКМ] Влево"
 	)
-	# Маховик вертикального наклона ВСЕГО купола с пушкой (-8°..+36°)
-	_add_interactable(
-		self, ped_pos + Vector3(0.28, 1.18, -0.35), Vector3(0.32, 0.32, 0.32), mat_copper,
-		"upper_turret_elev", "Вертикальный наклон купола и пушки", "[Удерж. E/ЛКМ] Вверх", "[Удерж. Q/ПКМ] Вниз"
+	# Вентиль-маховик вертикального наклона ВСЕГО купола с пушкой (-8°..+36°)
+	upper_elev_wheel = _add_interactable_handwheel(
+		self, ped_pos + Vector3(0.30, 1.18, -0.35), 0.24, Vector3(28, 0, 0), mat_copper,
+		"upper_turret_elev", "Вентиль вертикального наклона купола", "[Удерж. E/ЛКМ] Вверх", "[Удерж. Q/ПКМ] Вниз"
 	)
 	# Гашетка залпа
 	_add_interactable(
@@ -822,22 +903,32 @@ func _build_zone6_tender_airlock() -> void:
 
 
 # ==============================================================================
-# ВНЕШНИЙ МИР ЗА ЩЕЛЯМИ
+# ВНЕШНИЙ МИР ЗА ЩЕЛЯМИ (чистый обзор пути, рельсы, нос поезда ниже линии глаз!)
 # ==============================================================================
 func _build_exterior_scroller() -> void:
-	_add_box(self, Vector3(0, -1.2, -55.0), Vector3(110.0, 0.4, 160.0), _make_mat(Color(0.16, 0.16, 0.15), 0.0, 1.0), false)
-	# Массивный нос бронепоезда с двумя дымовыми трубами
-	_add_box(self, Vector3(0, 1.25, -10.0), Vector3(3.4, 1.65, 7.5), mat_steel_dark, false)
-	_add_box(self, Vector3(0, 2.45, -8.8), Vector3(0.95, 1.0, 0.95), mat_steel_mid, false)
-	_add_box(self, Vector3(0, 2.45, -11.4), Vector3(0.95, 1.0, 0.95), mat_steel_mid, false)
+	# Земляная пустошь и балластная насыпь
+	_add_box(self, Vector3(0, -1.25, -55.0), Vector3(110.0, 0.4, 160.0), _make_mat(Color(0.16, 0.16, 0.15), 0.0, 1.0), false)
+	# Железнодорожные рельсы впереди (отлично видны из смотровых щелей!)
+	var mat_rail := _make_mat(Color(0.42, 0.44, 0.47), 0.85, 0.35)
+	_add_box(self, Vector3(-1.35, -0.96, -55.0), Vector3(0.14, 0.16, 140.0), mat_rail, false)
+	_add_box(self, Vector3(1.35, -0.96, -55.0), Vector3(0.14, 0.16, 140.0), mat_rail, false)
+
+	# Бронированный нос и отвал поезда (посажены ниже линии обзора Y <= 1.38, чтобы не перекрывать щели!)
+	_add_box(self, Vector3(0, 0.52, -9.8), Vector3(2.8, 1.25, 7.2), mat_steel_dark, false)
+	# Узкие дымовые трубы по центру (прячутся за центральной стойкой между щелями, не мешают обзору пути!)
+	_add_box(self, Vector3(0, 1.65, -9.2), Vector3(0.54, 0.95, 0.54), mat_steel_mid, false)
+	_add_box(self, Vector3(0, 1.65, -11.6), Vector3(0.54, 0.95, 0.54), mat_steel_mid, false)
 
 	var mat_pole := _make_mat(Color(0.18, 0.16, 0.14), 0.1, 0.95)
+	var mat_sleeper := _make_mat(Color(0.2, 0.16, 0.12), 0.05, 0.95)
 	for i in range(12):
 		var z_pos := -12.0 - float(i) * 11.0
-		var pole_l := _add_box(self, Vector3(-6.8, 2.6, z_pos), Vector3(0.28, 7.5, 0.28), mat_pole, false)
-		var pole_r := _add_box(self, Vector3(6.8, 2.6, z_pos), Vector3(0.28, 7.5, 0.28), mat_pole, false)
+		var pole_l := _add_box(self, Vector3(-5.8, 2.4, z_pos), Vector3(0.28, 7.5, 0.28), mat_pole, false)
+		var pole_r := _add_box(self, Vector3(5.8, 2.4, z_pos), Vector3(0.28, 7.5, 0.28), mat_pole, false)
+		var sleeper := _add_box(self, Vector3(0.0, -1.03, z_pos), Vector3(3.4, 0.08, 0.45), mat_sleeper, false)
 		passing_poles.append(pole_l)
 		passing_poles.append(pole_r)
+		passing_poles.append(sleeper)
 
 
 func _process(delta: float) -> void:
@@ -852,8 +943,8 @@ func _process(delta: float) -> void:
 	if brake_handle:
 		brake_handle.rotation_degrees.y = lerpf(brake_handle.rotation_degrees.y, lerpf(-35.0, 45.0, train_systems.brake), 8.0 * delta)
 
-	# Бронешторки
-	var target_shutter_y := 1.9 if train_systems.shutters_closed else 2.34
+	# Бронешторки (при открытии полностью подняты на Y = 2.26 — чистый обзор!)
+	var target_shutter_y := 1.72 if train_systems.shutters_closed else 2.26
 	if shutter_left:
 		shutter_left.position.y = lerpf(shutter_left.position.y, target_shutter_y, 5.0 * delta)
 	if shutter_right:
@@ -881,6 +972,14 @@ func _process(delta: float) -> void:
 			train_systems.ammo_counts[train_systems.ammo_type_index],
 			int(train_systems.turret_heat)
 		]
+
+	# Вращение самих 3D-вентилей наведения вслед за поворотом и наклоном!
+	if lower_aim_wheel:
+		lower_aim_wheel.rotation_degrees.y = -train_systems.upper_turret_angle * 6.0
+	if upper_aim_wheel:
+		upper_aim_wheel.rotation_degrees.y = -train_systems.upper_turret_angle * 6.0
+	if upper_elev_wheel:
+		upper_elev_wheel.rotation_degrees.y = train_systems.upper_turret_elev * 8.0
 
 	# Анимация 2-го яруса: вращение (360°) И вертикальный наклон (-8°..+36°) ВСЕГО бронекупола вместе с гигантской пушкой!
 	if upper_turret_pivot:
