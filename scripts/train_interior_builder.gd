@@ -91,32 +91,32 @@ func _add_label3d(pos: Vector3, rot_y_deg: float, text: String, size: int = 24, 
 	return lbl
 
 
-# --- Вспомогательный строитель вагона (с клёпаными стенами, решётчатым полом и компактным люком под вертикальную лестницу) ---
-func _build_car_shell(z_start: float, z_end: float, width: float, height: float, has_ladder_hatch: bool = false) -> void:
+# --- Вспомогательный строитель секции отсека со СВОИМИ уникальными материалами стен, пола и потолка! ---
+func _build_zone_shell(z_start: float, z_end: float, width: float, height: float, wall_mat: Material, floor_mat: Material, has_ladder_hatch: bool = false) -> void:
 	var length := z_end - z_start
 	var cz := (z_start + z_end) * 0.5
 
-	# Решётчатый/рифлёный стальной пол
-	_add_box(self, Vector3(0, -0.1, cz), Vector3(width, 0.2, length), mats.mat_floor_grate, true)
+	# Пол со своей текстурой отсека
+	_add_box(self, Vector3(0, -0.1, cz), Vector3(width, 0.2, length), floor_mat, true)
 
-	# Потолок (если есть люк под вертикальную лестницу: компактный квадрат X = +1.05..+2.25, Z = 24.85..26.05!)
+	# Матовый тёмный потолок (не бликует от ламп!) + вырез под вертикальную лестницу в Отсеке 4
 	if not has_ladder_hatch:
-		_add_box(self, Vector3(0, height + 0.1, cz), Vector3(width, 0.2, length), mats.mat_armor_riveted, true)
+		_add_box(self, Vector3(0, height + 0.1, cz), Vector3(width, 0.2, length), mats.mat_ceiling_dark, true)
 	else:
 		# Передняя плита (Z = 20.0..24.85)
-		_add_box(self, Vector3(0.0, height + 0.1, 22.425), Vector3(width, 0.2, 4.85), mats.mat_armor_riveted, true)
-		# Задняя плита (Z = 26.05..38.0)
-		_add_box(self, Vector3(0.0, height + 0.1, 32.025), Vector3(width, 0.2, 11.95), mats.mat_armor_riveted, true)
+		_add_box(self, Vector3(0.0, height + 0.1, 22.425), Vector3(width, 0.2, 4.85), mats.mat_ceiling_dark, true)
+		# Задняя плита (Z = 26.05..29.0)
+		_add_box(self, Vector3(0.0, height + 0.1, 27.525), Vector3(width, 0.2, 2.95), mats.mat_ceiling_dark, true)
 		# Левая плита рядом с люком (X = -2.7..+1.05, Z = 24.85..26.05)
-		_add_box(self, Vector3(-0.825, height + 0.1, 25.45), Vector3(3.75, 0.2, 1.2), mats.mat_armor_riveted, true)
+		_add_box(self, Vector3(-0.825, height + 0.1, 25.45), Vector3(3.75, 0.2, 1.2), mats.mat_ceiling_dark, true)
 		# Правая плита рядом с люком (X = +2.25..+2.7, Z = 24.85..26.05)
-		_add_box(self, Vector3(2.475, height + 0.1, 25.45), Vector3(0.45, 0.2, 1.2), mats.mat_armor_riveted, true)
+		_add_box(self, Vector3(2.475, height + 0.1, 25.45), Vector3(0.45, 0.2, 1.2), mats.mat_ceiling_dark, true)
 
-	# Глухие клёпаные боковые бронестены
-	_add_box(self, Vector3(-width * 0.5 - 0.12, height * 0.5, cz), Vector3(0.24, height, length), mats.mat_armor_riveted, true)
-	_add_box(self, Vector3(width * 0.5 + 0.12, height * 0.5, cz), Vector3(0.24, height, length), mats.mat_armor_riveted, true)
+	# Глухие боковые стены со своей текстурой отсека
+	_add_box(self, Vector3(-width * 0.5 - 0.12, height * 0.5, cz), Vector3(0.24, height, length), wall_mat, true)
+	_add_box(self, Vector3(width * 0.5 + 0.12, height * 0.5, cz), Vector3(0.24, height, length), wall_mat, true)
 
-	# Массивные стальные шпангоуты каждые 4 м
+	# Стальные шпангоуты каждые 4 м
 	var rz := z_start + 2.0
 	while rz < z_end - 0.5:
 		var in_hatch := has_ladder_hatch and rz >= 24.5 and rz <= 26.4
@@ -129,9 +129,9 @@ func _build_car_shell(z_start: float, z_end: float, width: float, height: float,
 		rz += 4.0
 
 	# Медные паровые магистрали вдоль потолка
-	PropFactory.add_cyl(self, Vector3(-width * 0.5 + 0.32, height - 0.32, cz), 0.06, 0.06, length - 0.2, mats.mat_copper, Vector3(90, 0, 0))
-	PropFactory.add_cyl(self, Vector3(-width * 0.5 + 0.5, height - 0.32, cz), 0.045, 0.045, length - 0.2, mats.mat_copper, Vector3(90, 0, 0))
-	PropFactory.add_cyl(self, Vector3(width * 0.5 - 0.32, height - 0.32, cz), 0.06, 0.06, length - 0.2, mats.mat_copper, Vector3(90, 0, 0))
+	PropFactory.add_cyl(self, Vector3(-width * 0.5 + 0.32, height - 0.32, cz), 0.06, 0.06, length - 0.1, mats.mat_copper, Vector3(90, 0, 0))
+	PropFactory.add_cyl(self, Vector3(-width * 0.5 + 0.5, height - 0.32, cz), 0.045, 0.045, length - 0.1, mats.mat_copper, Vector3(90, 0, 0))
+	PropFactory.add_cyl(self, Vector3(width * 0.5 - 0.32, height - 0.32, cz), 0.06, 0.06, length - 0.1, mats.mat_copper, Vector3(90, 0, 0))
 
 
 func _build_bulkhead(z_pos: float, width: float, height: float, door_width: float = 1.5, label_front: String = "", label_back: String = "") -> void:
@@ -164,14 +164,22 @@ func _build_vestibule(z_start: float, z_end: float, title: String) -> void:
 	_add_label3d(Vector3(-vw * 0.5 + 0.06, 1.75, cz), 90.0, title, 20)
 
 
-# --- Построение 3-вагонного монструозного бронесостава ---
+# --- Построение 3-вагонного монструозного бронесостава с РАЗНЫМИ текстурами в каждом отсеке ---
 func _build_monstrous_hull() -> void:
 	var w := 5.4
 	var h := 3.4
 
-	_build_car_shell(-6.0, 18.0, w, h, false)
-	_build_car_shell(20.0, 38.0, w, h, true)
-	_build_car_shell(40.0, 52.0, w, h, false)
+	# Вагон 1: три отдельных визуальных зоны!
+	_build_zone_shell(-6.0, 2.0, w, h, mats.mat_armor_riveted, mats.mat_floor_grate, false)    # Отсек 1: Бронерубка
+	_build_zone_shell(2.0, 10.0, w, h, mats.mat_boiler_soot, mats.mat_floor_soot, false)       # Отсек 2: Котельная в саже
+	_build_zone_shell(10.0, 18.0, w, h, mats.mat_workshop_wall, mats.mat_floor_soot, false)    # Отсек 3: Машинный цех
+
+	# Вагон 2: Боевой (защитная оливковая броня) + Жилой (дерево и уют!)
+	_build_zone_shell(20.0, 29.0, w, h, mats.mat_turret_armor, mats.mat_floor_grate, true)     # Отсек 4: Боевой пост
+	_build_zone_shell(29.0, 38.0, w, h, mats.mat_living_wall, mats.mat_floor_wood, false)      # Отсек 5: Жилой отсек
+
+	# Вагон 3: Тендер-склад (гофрированный грузовой металл)
+	_build_zone_shell(40.0, 52.0, w, h, mats.mat_cargo_wall, mats.mat_floor_cargo, false)      # Отсек 6: Склад-тендер
 
 	_build_bulkhead(18.0, w, h, 1.6, "ПЕРЕХОД В ВАГОН 2 (БОЕВОЙ / ЖИЛОЙ)", "")
 	_build_vestibule(18.0, 20.0, "МЕЖВАГОННЫЙ ПЕРЕХОД 1-2")
@@ -229,11 +237,11 @@ func _build_zone1_control_cab() -> void:
 	for px in [-0.3, -0.15, 0.0, 0.15, 0.3]:
 		PropFactory.add_cyl(self, Vector3(px, 3.18, -4.2), 0.032, 0.032, 3.6, mats.mat_copper, Vector3(90, 0, 0))
 
-	# Огромный П-образный клёпаный пульт управления
-	_add_box(self, Vector3(0.0, 0.48, -5.2), Vector3(4.65, 0.96, 1.18), mats.mat_armor_mid, true)
+	# Огромный П-образный клёпаный пульт управления (правое крыло продлено до Z=-2.35 под журнал приказов!)
+	_add_box(self, Vector3(0.0, 0.48, -5.2), Vector3(4.65, 0.96, 1.18), mats.mat_console_panel, true)
 	_add_box(self, Vector3(0.0, 1.14, -5.52), Vector3(4.45, 0.42, 0.44), mats.mat_armor_riveted, false)
-	_add_box(self, Vector3(-2.15, 0.48, -3.7), Vector3(0.92, 0.96, 2.1), mats.mat_armor_mid, true)
-	_add_box(self, Vector3(2.15, 0.48, -3.7), Vector3(0.92, 0.96, 2.1), mats.mat_armor_mid, true)
+	_add_box(self, Vector3(-2.15, 0.48, -3.7), Vector3(0.92, 0.96, 2.1), mats.mat_console_panel, true)
+	_add_box(self, Vector3(2.15, 0.48, -3.55), Vector3(0.92, 0.96, 2.4), mats.mat_console_panel, true)
 
 	# Реальный зелёно-янтарный ЭЛТ-экран со схемой путей + текстовая телеметрия поверх!
 	_add_box(self, Vector3(0.28, 1.18, -5.3), Vector3(0.76, 0.30, 0.06), mats.mat_steel_rib, false)
@@ -281,9 +289,9 @@ func _build_zone1_control_cab() -> void:
 	PropFactory.add_cyl(horn_i, Vector3(0, -0.02, 0), 0.08, 0.09, 0.05, mats.mat_steel_rib)
 	PropFactory.add_cyl(horn_i, Vector3(0, 0.04, 0), 0.065, 0.055, 0.06, mats.mat_brass)
 
-	# Планшет с приказами на столике и броневой интерком с трубкой (правая стена)
-	PropFactory.build_clipboard_orders(self, Vector3(2.1, 1.0, -2.55), Vector3(0, -90, 12), mats, "route_orders")
-	PropFactory.build_intercom(self, Vector3(2.6, 1.55, -2.05), Vector3(0, 180, 0), mats, "intercom")
+	# Планшет с приказами плотно стоит на продлённом правом крыле пульта (Y=0.96), а интерком — на стене!
+	PropFactory.build_clipboard_orders(self, Vector3(2.12, 0.99, -2.62), Vector3(0, -90, 8), mats, "route_orders")
+	PropFactory.build_intercom(self, Vector3(2.63, 1.55, -2.05), Vector3(0, 180, 0), mats, "intercom")
 
 	# Левая стена рубки: вертикальные медные трубы, 2 красных 3D-вентиля, смотровое стекло воды и решётка топки внизу!
 	PropFactory.add_cyl(self, Vector3(-2.6, 1.65, -3.8), 0.065, 0.065, 3.2, mats.mat_copper)
@@ -313,14 +321,15 @@ func _build_zone1_control_cab() -> void:
 # ОТСЕК 2: ГИГАНТСКАЯ КОТЕЛЬНАЯ И ТОПКА (как на 2-м концепте!)
 # ==============================================================================
 func _build_zone2_boiler_firebox() -> void:
-	# Массивный клёпаный корпус парового котла слева
-	_add_box(self, Vector3(-1.75, 1.48, 6.0), Vector3(1.85, 2.75, 5.4), mats.mat_armor_riveted, true)
+	# Массивный закопчённый корпус парового котла слева
+	_add_box(self, Vector3(-1.75, 1.48, 6.0), Vector3(1.85, 2.75, 5.4), mats.mat_boiler_soot, true)
 	# Медная арматура и манометр котла над топкой
 	PropFactory.add_cyl(self, Vector3(-0.78, 2.25, 6.0), 0.055, 0.055, 4.6, mats.mat_copper, Vector3(90, 0, 0))
 	needle_boiler_psi = PropFactory.build_analog_gauge(self, Vector3(-0.76, 2.38, 6.0), Vector3(0, 90, 0), 0.18, mats)
 
 	# Двухстворчатая чугунная топка с распахнутыми дверцами и раскалёнными углями!
 	firebox_light = PropFactory.build_firebox(self, Vector3(-0.76, 1.05, 6.0), mats, "firebox")
+	firebox_light.light_specular = 0.22
 
 	# Смотровое стекло уровня воды котла
 	PropFactory.add_cyl(self, Vector3(-0.78, 1.98, 4.35), 0.075, 0.075, 0.85, mats.mat_brass)
@@ -339,20 +348,20 @@ func _build_zone2_boiler_firebox() -> void:
 
 
 # ==============================================================================
-# ОТСЕК 3: МАШИННО-РЕМОНТНЫЙ ОТСЕК
+# ОТСЕК 3: МАШИННО-РЕМОНТНЫЙ ОТСЕК (все узлы жёстко стоят на полу, раме и стенах!)
 # ==============================================================================
 func _build_zone3_engine_workshop() -> void:
-	# Паровой двигатель, динамо-генератор, маховик и латунная маслёнка слева
+	# Паровой двигатель, динамо-генератор, маховик и маслёнка (плотно на раме!)
 	PropFactory.build_steam_engine_oiler(self, Vector3(-1.35, 0.0, 14.0), mats, "lubricate_engine")
-	# Фланцевый узел паровой магистрали с вентилем и лампой
+	# Фланцевый узел паровой магистрали (со стояком в пол и отводом в двигатель!)
 	leak_lamp = PropFactory.build_pipe_repair_joint(self, Vector3(-0.82, 1.38, 14.5), mats, "pipe_repair")
-	# Сварочный пост брони с газовым баллоном и лампой
-	armor_lamp = PropFactory.build_armor_weld_station(self, Vector3(-0.82, 1.22, 16.4), mats, "armor_weld")
+	# Сварочный пост брони — плотно на левой бронестене (X=-2.64), баллон стоит ровно на полу!
+	armor_lamp = PropFactory.build_armor_weld_station(self, Vector3(-2.64, 1.35, 16.9), mats, "armor_weld")
 	# Ремонтный верстак с 3D-тисками, шестернёй и ключом справа
 	PropFactory.build_workbench_vise(self, Vector3(1.95, 0.0, 14.8), mats, "workbench")
 	_add_label3d(Vector3(2.52, 2.08, 14.8), -90.0, "РЕМОНТНЫЙ ВЕРСТАК", 22)
-	# Электрощит с керамическими предохранителями, медными шинами и рубильником
-	fuse_lamp = PropFactory.build_fuse_cabinet(self, Vector3(2.56, 1.55, 12.1), Vector3.ZERO, mats, "fuse_box")
+	# Электрощит плотно на правой стене (X=2.61) с кабелепроводами!
+	fuse_lamp = PropFactory.build_fuse_cabinet(self, Vector3(2.61, 1.55, 12.1), Vector3.ZERO, mats, "fuse_box")
 
 
 # ==============================================================================
@@ -372,7 +381,7 @@ func _build_zone4_turret_post() -> void:
 		self, Vector3(-1.38, 1.24, 23.0), 0.24, Vector3(0, 0, -45), mats.mat_brass, mats,
 		"turret_aim", "Вентиль поворота башни и купола", "[Удерж. E/ЛКМ] Вправо", "[Удерж. Q/ПКМ] Влево"
 	)
-	var low_fire := PropFactory.make_interactable(self, Vector3(-1.42, 1.2, 24.0), Vector3(0.32, 0.28, 0.32), "turret_fire", "Гашетка нижнего калибра", "[E/ЛКМ] ДАТЬ ЗАЛП!")
+	var low_fire := PropFactory.make_interactable(self, Vector3(-1.42, 1.17, 24.0), Vector3(0.32, 0.28, 0.32), "turret_fire", "Гашетка нижнего калибра", "[E/ЛКМ] ДАТЬ ЗАЛП!")
 	PropFactory.add_box(low_fire, Vector3(0, -0.05, 0), Vector3(0.24, 0.08, 0.24), mats.mat_steel_rib)
 	PropFactory.add_cyl(low_fire, Vector3(0, 0.04, 0), 0.085, 0.095, 0.1, mats.mat_red_valve)
 	turret_status_label = _add_label3d(Vector3(-1.75, 1.98, 23.6), 90.0, "БАШНЯ ГОТОВА", 22, Color(1.0, 0.78, 0.35))
@@ -469,19 +478,19 @@ func _build_upper_turret_deck() -> void:
 		upper_dome_pitch.add_child(seg)
 
 		if i == 0:
-			_add_box(seg, Vector3(0.0, -0.66, -dome_r), Vector3(facet_w, 1.88, wall_thick), mats.mat_armor_riveted, false)
-			_add_box(seg, Vector3(0.0, 1.02, -dome_r), Vector3(facet_w, 0.62, wall_thick), mats.mat_armor_riveted, false)
-			_add_box(seg, Vector3(-0.76, 0.50, -dome_r), Vector3(0.36, 0.48, wall_thick), mats.mat_armor_riveted, false)
-			_add_box(seg, Vector3(0.76, 0.50, -dome_r), Vector3(0.36, 0.48, wall_thick), mats.mat_armor_riveted, false)
+			_add_box(seg, Vector3(0.0, -0.66, -dome_r), Vector3(facet_w, 1.88, wall_thick), mats.mat_turret_armor, false)
+			_add_box(seg, Vector3(0.0, 1.02, -dome_r), Vector3(facet_w, 0.62, wall_thick), mats.mat_turret_armor, false)
+			_add_box(seg, Vector3(-0.76, 0.50, -dome_r), Vector3(0.36, 0.48, wall_thick), mats.mat_turret_armor, false)
+			_add_box(seg, Vector3(0.76, 0.50, -dome_r), Vector3(0.36, 0.48, wall_thick), mats.mat_turret_armor, false)
 			upper_shutter_front = _add_box(seg, Vector3(0.0, 0.96, -dome_r + 0.16), Vector3(1.24, 0.48, 0.06), mats.mat_armor_mid, false)
 		else:
-			_add_box(seg, Vector3(0.0, -0.14, -dome_r), Vector3(facet_w, 2.94, wall_thick), mats.mat_armor_riveted, false)
+			_add_box(seg, Vector3(0.0, -0.14, -dome_r), Vector3(facet_w, 2.94, wall_thick), mats.mat_turret_armor, false)
 
 		_add_box(seg, Vector3(facet_w * 0.48, 0.0, -dome_r + 0.15), Vector3(0.14, 2.65, 0.16), mats.mat_steel_rib, false)
-		var roof_slope := _add_box(seg, Vector3(0.0, 1.72, -dome_r * 0.68), Vector3(facet_w * 1.06, 0.2, 2.15), mats.mat_armor_riveted, false)
+		var roof_slope := _add_box(seg, Vector3(0.0, 1.72, -dome_r * 0.68), Vector3(facet_w * 1.06, 0.2, 2.15), mats.mat_ceiling_dark, false)
 		roof_slope.rotation.x = deg_to_rad(-32.0)
 
-	_add_box(upper_dome_pitch, Vector3(0.0, 2.26, 0.0), Vector3(3.5, 0.24, 3.5), mats.mat_armor_riveted, false)
+	_add_box(upper_dome_pitch, Vector3(0.0, 2.26, 0.0), Vector3(3.5, 0.24, 3.5), mats.mat_ceiling_dark, false)
 
 	# --- 3. ГИГАНТСКАЯ ОСАДНАЯ ПУШКА ПОЧТИ НА ВЕСЬ КУПОЛ ---
 	_add_box(upper_dome_pitch, Vector3(0.0, -0.38, -1.05), Vector3(1.48, 0.72, 4.1), mats.mat_armor_mid, false)
@@ -543,7 +552,7 @@ func _build_upper_turret_deck() -> void:
 		self, ped_pos + Vector3(0.30, 1.18, -0.35), 0.24, Vector3(28, 0, 0), mats.mat_copper, mats,
 		"upper_turret_elev", "Вентиль вертикального наклона купола", "[Удерж. E/ЛКМ] Вверх", "[Удерж. Q/ПКМ] Вниз"
 	)
-	var up_fire := PropFactory.make_interactable(self, ped_pos + Vector3(0.0, 1.16, 0.02), Vector3(0.32, 0.28, 0.32), "upper_turret_fire", "Гашетка осадной пушки купола", "[E/ЛКМ] ОГОНЬ!")
+	var up_fire := PropFactory.make_interactable(self, ped_pos + Vector3(0.0, 1.13, 0.02), Vector3(0.32, 0.28, 0.32), "upper_turret_fire", "Гашетка осадной пушки купола", "[E/ЛКМ] ОГОНЬ!")
 	PropFactory.add_box(up_fire, Vector3(0, -0.05, 0), Vector3(0.24, 0.08, 0.24), mats.mat_steel_rib)
 	PropFactory.add_cyl(up_fire, Vector3(0, 0.04, 0), 0.09, 0.1, 0.1, mats.mat_red_valve)
 
@@ -563,18 +572,18 @@ func _build_upper_turret_deck() -> void:
 
 
 # ==============================================================================
-# ОТСЕК 5: ЖИЛОЙ ОТСЕК И ШТУРМАНСКАЯ (полноценные 3D-предметы!)
+# ОТСЕК 5: ЖИЛОЙ ОТСЕК И ШТУРМАНСКАЯ (все предметы плотно стоят на столешнице Y=0.965 и стенах!)
 # ==============================================================================
 func _build_zone5_living_quarters() -> void:
 	PropFactory.build_bunk_bed(self, Vector3(-1.75, 0.52, 34.5), mats, "bunk_bed")
 	_add_label3d(Vector3(-2.5, 1.75, 34.5), 90.0, "ЗОНА ОТДЫХА", 22)
 
 	PropFactory.build_stove_kettle(self, Vector3(-1.95, 0.0, 31.4), mats, "stove_tea")
-	PropFactory.build_medkit(self, Vector3(-2.54, 1.58, 32.8), Vector3.ZERO, mats, "medkit")
+	PropFactory.build_medkit(self, Vector3(-2.62, 1.58, 32.8), Vector3.ZERO, mats, "medkit")
 
-	PropFactory.build_route_map_table(self, Vector3(1.85, 0.0, 33.4), mats, "route_map")
-	PropFactory.build_radio_transceiver(self, Vector3(1.88, 1.22, 34.45), Vector3.ZERO, mats, "radio_station")
-	gramophone_lamp = PropFactory.build_gramophone(self, Vector3(1.85, 1.22, 31.3), mats, "gramophone")
+	PropFactory.build_route_map_table(self, Vector3(1.85, 0.0, 33.1), mats, "route_map")
+	PropFactory.build_radio_transceiver(self, Vector3(1.88, 1.205, 34.45), Vector3.ZERO, mats, "radio_station")
+	gramophone_lamp = PropFactory.build_gramophone(self, Vector3(1.85, 1.205, 31.45), mats, "gramophone")
 	_add_label3d(Vector3(2.5, 2.08, 33.5), -90.0, "ШТУРМАНСКИЙ СТОЛ И РАДИО", 22)
 
 
@@ -589,7 +598,7 @@ func _build_zone6_tender_airlock() -> void:
 	PropFactory.build_supply_shelves(self, Vector3(1.9, 0.0, 45.0), mats, "parts_shelf")
 	_add_label3d(Vector3(2.5, 2.45, 45.0), -90.0, "СКЛАД ЗАПЧАСТЕЙ", 22)
 
-	PropFactory.build_gear_rack(self, Vector3(2.52, 1.48, 50.0), Vector3.ZERO, mats, "gear_rack")
+	PropFactory.build_gear_rack(self, Vector3(2.61, 1.48, 50.0), Vector3.ZERO, mats, "gear_rack")
 	PropFactory.build_airlock_door(self, Vector3(0.0, 1.22, 51.88), mats, "airlock_door")
 	_add_label3d(Vector3(0.0, 2.7, 51.82), 180.0, "ШЛЮЗ ВЫХОДА НА ПУТИ", 26)
 
@@ -634,8 +643,8 @@ func _build_kitbash_plaques_and_rivets() -> void:
 	# --- ОТСЕК 3: МАШИННО-РЕМОНТНЫЙ ОТСЕК ---
 	PropFactory.place_kitbash(self, "Plaque_Danger_HighVoltage.glb", Vector3(2.67, 2.28, 12.1), Vector3(90, -90, 0), 1.65)
 	PropFactory.place_kitbash(self, "Plaque_Blank_Stenciled.glb", Vector3(2.67, 1.72, 14.8), Vector3(90, -90, 0), 1.55)
-	# Настоящие стальные бронезаплатки на сварочном посту и вдоль бортов!
-	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(-0.86, 1.25, 16.4), Vector3(90, 90, 0), 1.85)
+	# Настоящие стальные бронезаплатки — плотно на левой стене у сварочного поста (X=-2.67, Z=16.9) и вдоль бортов!
+	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(-2.66, 1.35, 16.9), Vector3(90, 90, 0), 1.85)
 	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(-2.67, 1.75, 11.4), Vector3(90, 90, 0), 2.0)
 	PropFactory.place_kitbash(self, "Armor_Patch_Plate.glb", Vector3(2.67, 1.45, 16.8), Vector3(90, -90, 0), 1.8)
 

@@ -135,11 +135,13 @@ static func build_caged_lamp(parent: Node3D, pos: Vector3, energy: float, mats: 
 		add_box(root, Vector3(0, -0.09, 0), Vector3(0.22, 0.018, 0.018), mats.mat_steel_rib).rotation_degrees.y = ang
 
 	var light := OmniLight3D.new()
-	light.position = Vector3(0, -0.14, 0)
-	light.light_color = Color(1.0, 0.76, 0.44)
-	light.light_energy = energy
-	light.omni_range = 9.2
-	light.omni_attenuation = 1.35
+	light.position = Vector3(0, -0.18, 0)
+	light.light_color = Color(1.0, 0.80, 0.54)
+	light.light_energy = energy * 0.65
+	light.light_specular = 0.18
+	light.light_size = 0.42
+	light.omni_range = 11.0
+	light.omni_attenuation = 1.0
 	root.add_child(light)
 	lights_arr.append(light)
 
@@ -268,9 +270,11 @@ static func build_intercom(parent: Node3D, pos: Vector3, rot_deg: Vector3, mats:
 	add_cyl(inter, Vector3(0.07, -0.13, 0.0), 0.048, 0.036, 0.06, mats.mat_coal, Vector3(0, 0, 90))
 
 
-# 8. Планшет с маршрутными листами на наклонном столике
+# 8. Планшет с маршрутными листами на устойчивой стальной подставке (плотно стоит на пульте!)
 static func build_clipboard_orders(parent: Node3D, pos: Vector3, rot_deg: Vector3, mats: ProceduralMaterials, action_id: String) -> void:
-	var inter := make_interactable(parent, pos, Vector3(0.55, 0.14, 0.52), action_id, "Маршрутные листы и приказы", "[E/ЛКМ] Прочитать приказы", "", rot_deg)
+	# Неподвижная подставка-опора прямо на столешнице пульта
+	add_box(parent, pos + Vector3(0, -0.025, 0), Vector3(0.42, 0.05, 0.48), mats.mat_steel_rib)
+	var inter := make_interactable(parent, pos + Vector3(0, 0.015, 0), Vector3(0.55, 0.16, 0.52), action_id, "Маршрутные листы и приказы", "[E/ЛКМ] Прочитать приказы", "", rot_deg)
 	add_box(inter, Vector3(0, 0, 0), Vector3(0.46, 0.03, 0.36), mats.mat_wood)
 	add_box(inter, Vector3(-0.1, 0.02, 0), Vector3(0.19, 0.008, 0.28), mats.mat_paper_orders)
 	add_box(inter, Vector3(0.11, 0.02, 0), Vector3(0.19, 0.008, 0.28), mats.mat_paper_orders)
@@ -347,8 +351,11 @@ static func build_slag_poker(parent: Node3D, pos: Vector3, mats: ProceduralMater
 	add_box(inter, Vector3(-0.02, -0.74, 0.08), Vector3(0.04, 0.08, 0.22), mats.mat_steel_rib)   # Грабли для шлака
 
 
-# 12. Электрощит с предохранителями, медными шинами и рубильником
+# 12. Электрощит с предохранителями, медными шинами, кабелепроводами и рубильником (плотно на стене!)
 static func build_fuse_cabinet(parent: Node3D, pos: Vector3, rot_deg: Vector3, mats: ProceduralMaterials, action_id: String) -> MeshInstance3D:
+	# Кабельные трубы от щитка к полу и потолку
+	add_cyl(parent, Vector3(pos.x + 0.02, 1.7, pos.z - 0.18), 0.032, 0.032, 3.4, mats.mat_steel_rib)
+	add_cyl(parent, Vector3(pos.x + 0.02, 1.7, pos.z + 0.18), 0.032, 0.032, 3.4, mats.mat_steel_rib)
 	var inter := make_interactable(parent, pos, Vector3(0.28, 0.85, 0.78), action_id, "Щиток предохранителей динамо", "[E/ЛКМ] Заменить предохранитель (1 запчасть)", "", rot_deg)
 	add_box(inter, Vector3(0, 0, 0), Vector3(0.18, 0.78, 0.68), mats.mat_armor_mid)
 	add_box(inter, Vector3(-0.09, 0, 0), Vector3(0.02, 0.66, 0.56), mats.mat_steel_rib)
@@ -361,12 +368,13 @@ static func build_fuse_cabinet(parent: Node3D, pos: Vector3, rot_deg: Vector3, m
 		add_cyl(inter, Vector3(-0.12, -0.05, fz), 0.031, 0.031, 0.04, mats.mat_brass)
 	# Рубильник внизу
 	add_box(inter, Vector3(-0.14, -0.22, 0), Vector3(0.12, 0.04, 0.22), mats.mat_red_valve)
-	# Сигнальная лампа сверху
-	var lamp := add_sphere(inter, Vector3(-0.08, 0.46, 0), 0.065, mats.mat_green_glow)
+	# Сигнальная лампа на стойке сверху щитка
+	add_cyl(inter, Vector3(-0.04, 0.41, 0), 0.03, 0.035, 0.06, mats.mat_steel_rib)
+	var lamp := add_sphere(inter, Vector3(-0.04, 0.47, 0), 0.06, mats.mat_green_glow)
 	return lamp
 
 
-# 13. Ремонтный верстак со стальными тисками и инструментами
+# 13. Ремонтный верстак со стальными тисками и инструментами (тиски плотно на столешнице Y=0.99!)
 static func build_workbench_vise(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> void:
 	# Стол-верстак
 	add_box(parent, pos + Vector3(0, 0.94, 0), Vector3(1.25, 0.1, 3.1), mats.mat_wood, true)
@@ -374,37 +382,44 @@ static func build_workbench_vise(parent: Node3D, pos: Vector3, mats: ProceduralM
 		for lz in [-1.4, 1.4]:
 			add_box(parent, pos + Vector3(lx, 0.46, lz), Vector3(0.1, 0.92, 0.1), mats.mat_steel_rib, true)
 	add_box(parent, pos + Vector3(0, 0.25, 0), Vector3(1.1, 0.06, 2.85), mats.mat_armor_mid, false)
-	# Интерактивные чугунные тиски + инструменты
-	var inter := make_interactable(parent, pos + Vector3(-0.22, 1.15, 0), Vector3(0.85, 0.42, 1.4), action_id, "Ремонтный верстак и тиски", "[E/ЛКМ] Скрафтить запчасть (2 лома -> 1 запч.)")
-	add_box(inter, Vector3(0, -0.06, 0), Vector3(0.32, 0.18, 0.26), mats.mat_armor_mid)
-	add_box(inter, Vector3(-0.14, 0.04, 0), Vector3(0.08, 0.16, 0.24), mats.mat_steel_rib)
-	add_box(inter, Vector3(0.1, 0.04, 0), Vector3(0.08, 0.16, 0.24), mats.mat_steel_rib)
-	add_cyl(inter, Vector3(-0.24, -0.04, 0), 0.018, 0.018, 0.28, mats.mat_brass, Vector3(90, 0, 0)) # Вороток тисков
-	# Шестерня и гаечный ключ рядом на верстаке
-	add_cyl(inter, Vector3(0.05, -0.14, 0.48), 0.14, 0.14, 0.04, mats.mat_brass)
-	add_box(inter, Vector3(-0.08, -0.14, -0.45), Vector3(0.38, 0.025, 0.06), mats.mat_steel_rib).rotation_degrees.y = 25.0
+	# Интерактивные чугунные тиски + инструменты (основание точно на Y = 0.99!)
+	var inter := make_interactable(parent, pos + Vector3(-0.22, 1.13, 0), Vector3(0.85, 0.38, 1.4), action_id, "Ремонтный верстак и тиски", "[E/ЛКМ] Скрафтить запчасть (2 лома -> 1 запч.)")
+	add_box(inter, Vector3(0, -0.05, 0), Vector3(0.32, 0.18, 0.26), mats.mat_armor_mid)
+	add_box(inter, Vector3(-0.14, 0.05, 0), Vector3(0.08, 0.16, 0.24), mats.mat_steel_rib)
+	add_box(inter, Vector3(0.1, 0.05, 0), Vector3(0.08, 0.16, 0.24), mats.mat_steel_rib)
+	add_cyl(inter, Vector3(-0.24, -0.03, 0), 0.018, 0.018, 0.28, mats.mat_brass, Vector3(90, 0, 0))
+	add_cyl(inter, Vector3(0.05, -0.12, 0.48), 0.14, 0.14, 0.04, mats.mat_brass)
+	add_box(inter, Vector3(-0.08, -0.125, -0.45), Vector3(0.38, 0.025, 0.06), mats.mat_steel_rib).rotation_degrees.y = 25.0
 
 
-# 14. Паровой двигатель, динамо-машина и маслёнка
+# 14. Паровой двигатель, динамо-машина и маслёнка (все детали жёстко скреплены без висения!)
 static func build_steam_engine_oiler(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> void:
-	# Горизонтальный цилиндр паровой машины + маховик + медные трубы
+	# Фундаментная рама двигателя на полу (X = -2.50..-1.00, Y = 0..0.90)
 	add_box(parent, pos + Vector3(-0.4, 0.45, 0), Vector3(1.5, 0.9, 4.6), mats.mat_armor_mid, true)
-	add_cyl(parent, pos + Vector3(-0.4, 1.25, -0.9), 0.56, 0.56, 2.2, mats.mat_armor_riveted, Vector3(90, 0, 0))
-	add_cyl(parent, pos + Vector3(-0.4, 1.25, 1.15), 0.48, 0.48, 1.6, mats.mat_copper, Vector3(90, 0, 0)) # Динамо-генератор
-	add_cyl(parent, pos + Vector3(0.32, 1.2, 0.2), 0.62, 0.62, 0.14, mats.mat_steel_rib, Vector3(0, 0, 90)) # Маховик
-	# Интерактивная латунная маслёнка
-	var inter := make_interactable(parent, pos + Vector3(0.45, 1.12, -1.35), Vector3(0.38, 0.45, 0.45), action_id, "Маслёнка парового двигателя и динамо", "[E/ЛКМ] Смазать узлы (100%)")
+	add_cyl(parent, pos + Vector3(-0.4, 1.25, -0.9), 0.56, 0.56, 2.2, mats.mat_boiler_soot, Vector3(90, 0, 0))
+	add_cyl(parent, pos + Vector3(-0.4, 1.25, 1.15), 0.48, 0.48, 1.6, mats.mat_copper, Vector3(90, 0, 0))
+	# Вал и опора маховика (жёстко соединяют маховик с двигателем!)
+	add_cyl(parent, pos + Vector3(-0.02, 1.2, 0.2), 0.1, 0.1, 0.85, mats.mat_steel_rib, Vector3(0, 0, 90))
+	add_cyl(parent, pos + Vector3(0.32, 1.2, 0.2), 0.62, 0.62, 0.14, mats.mat_steel_rib, Vector3(0, 0, 90))
+	# Интерактивная латунная маслёнка — стоит плотно на раме двигателя (Y=0.90) с трубкой в цилиндр!
+	var inter := make_interactable(parent, pos + Vector3(0.18, 1.02, -1.35), Vector3(0.42, 0.45, 0.45), action_id, "Маслёнка парового двигателя и динамо", "[E/ЛКМ] Смазать узлы (100%)")
 	add_cyl(inter, Vector3(0, 0, 0), 0.11, 0.13, 0.24, mats.mat_brass)
 	add_cyl(inter, Vector3(0, 0.18, 0), 0.025, 0.07, 0.16, mats.mat_brass)
+	add_cyl(inter, Vector3(-0.18, 0.04, 0), 0.024, 0.024, 0.36, mats.mat_copper, Vector3(0, 0, 90))
 
 
-# 15. Фланцевый узел паровой магистрали (точка ремонта прорыва пара)
+# 15. Фланцевый узел паровой магистрали (подключён трубами к полу и двигателю — ничего не висит!)
 static func build_pipe_repair_joint(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> MeshInstance3D:
-	var inter := make_interactable(parent, pos, Vector3(0.42, 0.65, 0.65), action_id, "Узел паровой магистрали", "[E/ЛКМ] Затянуть прорыв пара (1 запчасть)")
-	add_cyl(inter, Vector3(-0.06, 0, 0), 0.12, 0.12, 0.72, mats.mat_copper, Vector3(90, 0, 0))
+	# Вертикальная опора-стояк от пола до узла и отвод в двигатель
+	add_cyl(parent, Vector3(pos.x - 0.06, pos.y * 0.5, pos.z), 0.08, 0.08, pos.y, mats.mat_copper)
+	add_cyl(parent, Vector3(pos.x - 0.06, 0.04, pos.z), 0.18, 0.2, 0.08, mats.mat_steel_rib) # Фланец в пол
+	add_cyl(parent, Vector3(pos.x - 0.34, pos.y, pos.z), 0.09, 0.09, 0.65, mats.mat_copper, Vector3(0, 0, 90)) # Вход в двигатель
+	var inter := make_interactable(parent, pos, Vector3(0.44, 0.68, 0.68), action_id, "Узел паровой магистрали", "[E/ЛКМ] Затянуть прорыв пара (1 запчасть)")
+	add_cyl(inter, Vector3(-0.06, 0, 0), 0.12, 0.12, 0.85, mats.mat_copper, Vector3(90, 0, 0))
 	add_cyl(inter, Vector3(-0.06, 0, -0.06), 0.19, 0.19, 0.05, mats.mat_steel_rib, Vector3(90, 0, 0))
 	add_cyl(inter, Vector3(-0.06, 0, 0.06), 0.19, 0.19, 0.05, mats.mat_steel_rib, Vector3(90, 0, 0))
-	# Красный вентиль прямо на фланце
+	# Красный вентиль на оси, выходящей из фланца
+	add_cyl(inter, Vector3(0.05, 0, 0), 0.025, 0.025, 0.18, mats.mat_steel_rib, Vector3(0, 0, 90))
 	var rim := MeshInstance3D.new()
 	var tor := TorusMesh.new()
 	tor.inner_radius = 0.13
@@ -414,17 +429,21 @@ static func build_pipe_repair_joint(parent: Node3D, pos: Vector3, mats: Procedur
 	rim.position = Vector3(0.14, 0, 0)
 	rim.rotation_degrees = Vector3(0, 0, 90)
 	inter.add_child(rim)
-	return add_sphere(inter, Vector3(0.04, 0.42, 0), 0.065, mats.mat_green_glow)
+	# Стойка под сигнальную лампу на трубе
+	add_cyl(inter, Vector3(-0.06, 0.22, 0), 0.025, 0.03, 0.26, mats.mat_steel_rib)
+	return add_sphere(inter, Vector3(-0.06, 0.38, 0), 0.06, mats.mat_green_glow)
 
 
-# 16. Сварочный пост брони (заплатка + баллон + горелка)
+# 16. Сварочный пост брони на левой бронестене (баллон стоит прямо на полу Y=0!)
 static func build_armor_weld_station(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> MeshInstance3D:
+	# Газовый баллон сварки стоит прочно на полу прямо у стены!
+	add_cyl(parent, Vector3(pos.x + 0.22, 0.46, pos.z + 0.52), 0.12, 0.12, 0.92, mats.mat_water_tank)
+	add_cyl(parent, Vector3(pos.x + 0.22, 0.98, pos.z + 0.52), 0.04, 0.09, 0.14, mats.mat_brass)
+	add_box(parent, Vector3(pos.x + 0.08, 0.52, pos.z + 0.52), Vector3(0.28, 0.05, 0.06), mats.mat_steel_rib) # Хомут к стене
 	var inter := make_interactable(parent, pos, Vector3(0.45, 0.85, 0.85), action_id, "Сварочный пост брони", "[E/ЛКМ] Заварить пробоину (1 запчасть)")
-	add_box(inter, Vector3(-0.08, 0, 0), Vector3(0.08, 0.68, 0.68), mats.mat_steel_rib)
-	# Газовый баллон сварки рядом
-	add_cyl(inter, Vector3(0.12, -0.25, 0.36), 0.11, 0.11, 0.82, mats.mat_water_tank)
-	add_cyl(inter, Vector3(0.12, 0.22, 0.36), 0.04, 0.08, 0.14, mats.mat_brass)
-	return add_sphere(inter, Vector3(0.02, 0.48, 0), 0.065, mats.mat_green_glow)
+	add_box(inter, Vector3(-0.04, 0, 0), Vector3(0.08, 0.68, 0.68), mats.mat_steel_rib)
+	add_box(inter, Vector3(0.0, 0.44, 0), Vector3(0.12, 0.04, 0.08), mats.mat_steel_rib)
+	return add_sphere(inter, Vector3(0.04, 0.49, 0), 0.06, mats.mat_green_glow)
 
 
 # 17. Откидная койка с матрасом, подушкой и одеялом
@@ -441,19 +460,19 @@ static func build_bunk_bed(parent: Node3D, pos: Vector3, mats: ProceduralMateria
 	add_box(inter, Vector3(0, 0.12, -0.78), Vector3(0.76, 0.12, 0.42), mats.mat_medkit_white)
 
 
-# 18. Печка-буржуйка с дымоходом, горящим зольником и медным чайником!
+# 18. Печка-буржуйка с дымоходом, горящим зольником и медным чайником (стоит ровно на полу Y=0!)
 static func build_stove_kettle(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> void:
-	# Корпус буржуйки и дымоход до потолка
-	add_cyl(parent, pos + Vector3(0, 0.52, 0), 0.36, 0.38, 0.96, mats.mat_armor_riveted)
-	add_cyl(parent, pos + Vector3(0, 2.15, -0.12), 0.09, 0.09, 2.4, mats.mat_steel_rib) # Труба в потолок
-	add_box(parent, pos + Vector3(0.35, 0.44, 0), Vector3(0.05, 0.22, 0.28), mats.mat_fire_embers) # Дверца-решётка
-	# Интерактивный медный чайник с носиком и дужкой
-	var inter := make_interactable(parent, pos + Vector3(0, 1.16, 0), Vector3(0.45, 0.42, 0.45), action_id, "Печка с чайником и консервами", "[E/ЛКМ] Подкрепиться (+тепло, +силы)")
+	# Корпус буржуйки (низ ровно на Y=0, верх Y=0.96) и дымоход до потолка
+	add_cyl(parent, pos + Vector3(0, 0.48, 0), 0.36, 0.38, 0.96, mats.mat_boiler_soot)
+	add_cyl(parent, pos + Vector3(0, 2.18, -0.12), 0.09, 0.09, 2.5, mats.mat_steel_rib)
+	add_box(parent, pos + Vector3(0.35, 0.42, 0), Vector3(0.05, 0.22, 0.28), mats.mat_fire_embers)
+	# Интерактивный медный чайник стоит плотно на верху печки (Y=0.96)
+	var inter := make_interactable(parent, pos + Vector3(0, 1.11, 0), Vector3(0.45, 0.36, 0.45), action_id, "Печка с чайником и консервами", "[E/ЛКМ] Подкрепиться (+тепло, +силы)")
 	add_cyl(inter, Vector3(0, -0.04, 0), 0.14, 0.17, 0.22, mats.mat_copper)
 	add_cyl(inter, Vector3(0, 0.09, 0), 0.09, 0.14, 0.06, mats.mat_brass)
-	add_cyl(inter, Vector3(0.17, 0.0, 0), 0.02, 0.035, 0.16, mats.mat_copper, Vector3(0, 0, -55)) # Носик
-	add_box(inter, Vector3(0, 0.16, 0), Vector3(0.02, 0.02, 0.28), mats.mat_steel_rib)           # Дужка
-	add_cyl(inter, Vector3(0.18, -0.1, 0.22), 0.05, 0.045, 0.1, mats.mat_medkit_white)          # Кружка
+	add_cyl(inter, Vector3(0.17, 0.0, 0), 0.02, 0.035, 0.16, mats.mat_copper, Vector3(0, 0, -55))
+	add_box(inter, Vector3(0, 0.16, 0), Vector3(0.02, 0.02, 0.28), mats.mat_steel_rib)
+	add_cyl(inter, Vector3(0.18, -0.1, 0.22), 0.05, 0.045, 0.1, mats.mat_medkit_white)
 
 
 # 19. Аптечка с красным крестом
@@ -464,54 +483,50 @@ static func build_medkit(parent: Node3D, pos: Vector3, rot_deg: Vector3, mats: P
 	add_box(inter, Vector3(0.088, 0, 0), Vector3(0.014, 0.075, 0.26), mats.mat_red_valve)
 
 
-# 20. Штурманский стол с настоящей картой маршрута и настольной лампой
+# 20. Штурманский стол длиной 4.2 м — карта, радиостанция И патефон стоят 100% на столешнице Y=0.965!
 static func build_route_map_table(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> void:
-	add_box(parent, pos + Vector3(0, 0.92, 0), Vector3(1.38, 0.09, 3.4), mats.mat_wood, true)
+	add_box(parent, pos + Vector3(0, 0.92, 0), Vector3(1.38, 0.09, 4.2), mats.mat_wood, true)
 	for lx in [-0.58, 0.58]:
-		for lz in [-1.55, 1.55]:
-			add_box(parent, pos + Vector3(lx, 0.45, lz), Vector3(0.1, 0.9, 0.1), mats.mat_steel_rib, true)
-	# Развёрнутая карта маршрута
-	var inter := make_interactable(parent, pos + Vector3(-0.08, 1.02, -0.55), Vector3(0.95, 0.16, 1.45), action_id, "Штурманская карта маршрута", "[E/ЛКМ] Сверить дистанцию и запасы")
-	add_box(inter, Vector3(0, -0.02, 0), Vector3(0.86, 0.016, 1.28), mats.mat_route_map)
-	# Латунная линейка и грузик на карте
-	add_box(inter, Vector3(0.18, 0.0, 0.22), Vector3(0.05, 0.012, 0.46), mats.mat_brass).rotation_degrees.y = 18.0
-	add_cyl(inter, Vector3(-0.26, 0.01, -0.42), 0.05, 0.05, 0.04, mats.mat_brass)
-	# Настольная лампа штурмана
-	add_cyl(parent, pos + Vector3(0.42, 1.06, -1.2), 0.09, 0.12, 0.06, mats.mat_brass)
-	add_cyl(parent, pos + Vector3(0.42, 1.28, -1.2), 0.02, 0.02, 0.42, mats.mat_brass)
-	add_cyl(parent, pos + Vector3(0.32, 1.48, -1.2), 0.06, 0.16, 0.14, mats.mat_green_glow)
+		for lz in [-1.95, 0.0, 1.95]:
+			add_box(parent, pos + Vector3(lx, 0.44, lz), Vector3(0.1, 0.88, 0.1), mats.mat_steel_rib, true)
+	# Развёрнутая карта маршрута (плотно на столешнице Y=0.965!)
+	var inter := make_interactable(parent, pos + Vector3(-0.08, 0.995, -0.25), Vector3(0.95, 0.14, 1.45), action_id, "Штурманская карта маршрута", "[E/ЛКМ] Сверить дистанцию и запасы")
+	add_box(inter, Vector3(0, -0.022, 0), Vector3(0.86, 0.016, 1.28), mats.mat_route_map)
+	add_box(inter, Vector3(0.18, -0.008, 0.22), Vector3(0.05, 0.012, 0.46), mats.mat_brass).rotation_degrees.y = 18.0
+	add_cyl(inter, Vector3(-0.26, 0.0, -0.42), 0.05, 0.05, 0.04, mats.mat_brass)
+	# Настольная лампа штурмана (основание плотно на Y=0.965)
+	add_cyl(parent, pos + Vector3(0.42, 0.995, -0.95), 0.09, 0.12, 0.06, mats.mat_brass)
+	add_cyl(parent, pos + Vector3(0.42, 1.22, -0.95), 0.02, 0.02, 0.42, mats.mat_brass)
+	add_cyl(parent, pos + Vector3(0.32, 1.42, -0.95), 0.06, 0.16, 0.14, mats.mat_green_glow)
 
 
 # 21. Дизельпанк-радиостанция со шкалой частот и ручками настройки
 static func build_radio_transceiver(parent: Node3D, pos: Vector3, rot_deg: Vector3, mats: ProceduralMaterials, action_id: String) -> void:
 	var inter := make_interactable(parent, pos, Vector3(0.68, 0.58, 0.88), action_id, "Дальняя радиостанция", "[E/ЛКМ] Принять радиосводку", "", rot_deg)
 	add_box(inter, Vector3(0, 0, 0), Vector3(0.56, 0.48, 0.78), mats.mat_armor_mid)
-	# Светящаяся янтарная шкала частот
 	add_box(inter, Vector3(-0.285, 0.1, 0), Vector3(0.02, 0.11, 0.56), mats.mat_amber_glow)
-	# 3 поворотные ручки настройки
 	for kz in [-0.22, 0.0, 0.22]:
 		add_cyl(inter, Vector3(-0.3, -0.1, kz), 0.045, 0.045, 0.05, mats.mat_brass, Vector3(0, 0, 90))
-	# Решётка динамика сверху
 	add_box(inter, Vector3(0, 0.25, 0), Vector3(0.32, 0.03, 0.48), mats.mat_steel_rib)
 
 
-# 22. Патефон с пластинкой и латунной трубой
+# 22. Патефон с пластинкой и латунной трубой (стоит плотно на столешнице!)
 static func build_gramophone(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> MeshInstance3D:
 	var inter := make_interactable(parent, pos, Vector3(0.52, 0.65, 0.52), action_id, "Патефон / Радиоприёмник", "[E/ЛКМ] Вкл / Выкл (+боевой дух)")
 	add_box(inter, Vector3(0, -0.14, 0), Vector3(0.42, 0.2, 0.42), mats.mat_wood)
-	add_cyl(inter, Vector3(0, -0.02, 0), 0.16, 0.16, 0.02, mats.mat_coal) # Виниловая пластинка
+	add_cyl(inter, Vector3(0, -0.02, 0), 0.16, 0.16, 0.02, mats.mat_coal)
 	add_cyl(inter, Vector3(0.14, 0.1, 0.1), 0.03, 0.02, 0.24, mats.mat_brass)
-	add_cyl(inter, Vector3(-0.02, 0.28, 0.04), 0.19, 0.035, 0.38, mats.mat_brass, Vector3(0, 0, 62)) # Рупор
+	add_cyl(inter, Vector3(-0.02, 0.28, 0.04), 0.19, 0.035, 0.38, mats.mat_brass, Vector3(0, 0, 62))
 	return add_sphere(inter, Vector3(-0.18, -0.02, -0.16), 0.035, mats.mat_off_lamp)
 
 
-# 23. Гигантский клёпаный водяной бак
+# 23. Гигантский клёпаный водяной бак (плотно на полу Y=0, вентиль на трубе из бака!)
 static func build_water_tank(parent: Node3D, pos: Vector3, mats: ProceduralMaterials, action_id: String) -> void:
-	add_cyl(parent, pos + Vector3(0, 1.35, 0), 0.85, 0.85, 2.65, mats.mat_water_tank)
-	# Усиливающие стальные обручи
+	add_cyl(parent, pos + Vector3(0, 1.325, 0), 0.85, 0.85, 2.65, mats.mat_water_tank)
 	for by in [0.45, 1.35, 2.25]:
 		add_cyl(parent, pos + Vector3(0, by, 0), 0.89, 0.89, 0.09, mats.mat_steel_rib)
-	build_handwheel(parent, pos + Vector3(0.9, 1.2, 0), 0.22, Vector3(0, 0, -90), mats.mat_blue_glow, mats, action_id, "Магистраль водяного бака", "[E/ЛКМ] Проверить резерв воды")
+	add_cyl(parent, pos + Vector3(0.84, 1.2, 0), 0.06, 0.06, 0.24, mats.mat_copper, Vector3(0, 0, 90))
+	build_handwheel(parent, pos + Vector3(0.92, 1.2, 0), 0.22, Vector3(0, 0, -90), mats.mat_blue_glow, mats, action_id, "Магистраль водяного бака", "[E/ЛКМ] Проверить резерв воды")
 
 
 # 24. Стеллаж с ящиками и запчастями
