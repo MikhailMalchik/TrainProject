@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 
 	var compartment := ""
 	if player_node != null:
-		compartment = train_systems.get_compartment_name(player_node.global_position.z)
+		compartment = train_systems.get_compartment_name(player_node.global_position)
 
 	var alerts: PackedStringArray = []
 	if train_systems.fuse_blown:
