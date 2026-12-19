@@ -1,0 +1,33 @@
+# Godot 4+ specific ignores
+.godot/
+
+# Godot-specific ignores
+*.translation
+
+# Imported textures and samples are cached in .godot/, keep *.import files in git
+# so asset import settings stay identical for every team member!
+
+# Mono-specific ignores
+.mono/
+data_*/
+mono_crash.*.json
+
+# Exported builds
+builds/
+export/
+*.exe
+*.pck
+*.zip
+*.dmg
+*.app
+*.apk
+
+# OS / IDE junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
