@@ -17,6 +17,10 @@ var turret_ring: Node3D
 var turret_status_label: Label3D
 var console_screen: Label3D
 var cabin_lights: Array[OmniLight3D] = []
+var cabin_lamp_meshes: Array[MeshInstance3D] = []
+var cabin_lights_switch_mesh: MeshInstance3D
+var headlight_switch_mesh: MeshInstance3D
+var dynamo_switch_mesh: MeshInstance3D
 
 # Индикаторные лампы
 var pressure_lamp: MeshInstance3D
@@ -158,13 +162,15 @@ func _add_interactable(parent: Node3D, pos: Vector3, size: Vector3, mat: Materia
 	return inter
 
 
-func _add_ceiling_lamp(pos: Vector3, energy: float = 1.6) -> void:
-	_add_box(self, pos + Vector3(0, 0.1, 0), Vector3(0.32, 0.16, 0.32), mat_lamp_warm, false)
+func _add_ceiling_lamp(pos: Vector3, energy: float = 2.1) -> void:
+	var bulb := _add_box(self, pos + Vector3(0, 0.1, 0), Vector3(0.32, 0.16, 0.32), mat_lamp_warm, false)
+	cabin_lamp_meshes.append(bulb)
 	var light := OmniLight3D.new()
 	light.position = pos
 	light.light_color = Color(1.0, 0.78, 0.48)
 	light.light_energy = energy
-	light.omni_range = 8.5
+	light.omni_range = 9.0
+	light.omni_attenuation = 1.35
 	light.shadow_enabled = false
 	add_child(light)
 	cabin_lights.append(light)
@@ -230,7 +236,7 @@ func _build_vestibule(z_start: float, z_end: float, title: String) -> void:
 	_add_box(self, Vector3(0, vh + 0.1, cz), Vector3(vw, 0.2, length), mat_steel_rib, true)
 	_add_box(self, Vector3(-vw * 0.5 - 0.1, vh * 0.5, cz), Vector3(0.2, vh, length), mat_steel_rib, true)
 	_add_box(self, Vector3(vw * 0.5 + 0.1, vh * 0.5, cz), Vector3(0.2, vh, length), mat_steel_rib, true)
-	_add_ceiling_lamp(Vector3(0, vh - 0.12, cz), 0.9)
+	_add_ceiling_lamp(Vector3(0, vh - 0.12, cz), 1.6)
 	_add_label3d(Vector3(-vw * 0.5 + 0.06, 1.75, cz), 90.0, title, 20)
 
 
@@ -276,15 +282,15 @@ func _build_monstrous_hull() -> void:
 	_add_box(self, Vector3(0, h * 0.5, 52.12), Vector3(w, h, 0.24), mat_steel_dark, true)
 
 	# Потолочные фонари по всему составу
-	_add_ceiling_lamp(Vector3(-1.2, h - 0.16, -3.2), 1.5)
-	_add_ceiling_lamp(Vector3(1.2, h - 0.16, -3.2), 1.5)
-	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 0.2), 1.3)
-	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 6.0), 1.4)
-	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 14.0), 1.5)
-	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 24.5), 1.5)
-	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 33.5), 1.5)
-	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 44.5), 1.4)
-	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 49.5), 1.3)
+	_add_ceiling_lamp(Vector3(-1.2, h - 0.16, -3.2), 2.5)
+	_add_ceiling_lamp(Vector3(1.2, h - 0.16, -3.2), 2.5)
+	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 0.2), 2.2)
+	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 6.0), 2.3)
+	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 14.0), 2.5)
+	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 24.5), 2.5)
+	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 33.5), 2.5)
+	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 44.5), 2.4)
+	_add_ceiling_lamp(Vector3(0.0, h - 0.16, 49.5), 2.2)
 
 
 # ==============================================================================
@@ -336,10 +342,13 @@ func _build_zone1_control_cab() -> void:
 	)
 
 	# Машинный телеграф и блок тумблеров (правое крыло пульта)
-	_add_interactable(self, Vector3(1.92, 1.08, -4.4), Vector3(0.18, 0.16, 0.18), mat_amber_glow, "dynamo", "Тумблер динамо-машины", "[E/ЛКМ] Вкл / Выкл")
-	_add_interactable(self, Vector3(1.92, 1.08, -4.1), Vector3(0.18, 0.16, 0.18), mat_lamp_warm, "headlight", "Главный прожектор", "[E/ЛКМ] Вкл / Выкл")
+	var sw_dyn := _add_interactable(self, Vector3(1.92, 1.08, -4.4), Vector3(0.18, 0.16, 0.18), mat_amber_glow, "dynamo", "Тумблер динамо-машины", "[E/ЛКМ] Вкл / Выкл")
+	dynamo_switch_mesh = sw_dyn.get_child(1) as MeshInstance3D
+	var sw_hl := _add_interactable(self, Vector3(1.92, 1.08, -4.1), Vector3(0.18, 0.16, 0.18), mat_lamp_warm, "headlight", "Главный прожектор", "[E/ЛКМ] Вкл / Выкл")
+	headlight_switch_mesh = sw_hl.get_child(1) as MeshInstance3D
 	_add_interactable(self, Vector3(1.92, 1.08, -3.8), Vector3(0.18, 0.16, 0.18), mat_red_valve, "shutters", "Привод бронешторок", "[E/ЛКМ] Закрыть / Открыть")
-	_add_interactable(self, Vector3(1.92, 1.08, -3.5), Vector3(0.18, 0.16, 0.18), mat_blue_glow, "cabin_lights", "Освещение отсеков", "[E/ЛКМ] Вкл / Выкл")
+	var sw_cl := _add_interactable(self, Vector3(1.92, 1.08, -3.5), Vector3(0.18, 0.16, 0.18), mat_blue_glow, "cabin_lights", "Освещение отсеков", "[E/ЛКМ] Вкл / Выкл")
+	cabin_lights_switch_mesh = sw_cl.get_child(1) as MeshInstance3D
 	_add_interactable(self, Vector3(1.92, 1.08, -3.2), Vector3(0.18, 0.22, 0.18), mat_brass, "horn", "Паровой гудок", "[E/ЛКМ] Подать гудок")
 
 	# Столик с приказами и интерком (правая стена)
@@ -357,6 +366,7 @@ func _build_zone1_control_cab() -> void:
 	headlight_spot.light_energy = 12.0
 	headlight_spot.spot_range = 75.0
 	headlight_spot.spot_angle = 35.0
+	headlight_spot.shadow_enabled = true
 	add_child(headlight_spot)
 
 
@@ -377,6 +387,7 @@ func _build_zone2_boiler_firebox() -> void:
 	firebox_light.light_color = Color(1.0, 0.42, 0.08)
 	firebox_light.light_energy = 3.2
 	firebox_light.omni_range = 7.5
+	firebox_light.shadow_enabled = true
 	add_child(firebox_light)
 
 	# Смотровое стекло уровня воды (живой столб!)
@@ -631,12 +642,21 @@ func _process(delta: float) -> void:
 			int(train_systems.turret_heat)
 		]
 
-	# Свет отсеков и прожектор
+	# Свет отсеков, плафоны и прожектор
 	var power_ok := train_systems.battery_charge > 1.0
+	var lights_active := train_systems.cabin_lights_on and power_ok
 	if headlight_spot:
 		headlight_spot.visible = train_systems.headlight_on and power_ok
 	for l in cabin_lights:
-		l.visible = train_systems.cabin_lights_on and power_ok
+		l.visible = lights_active
+	for bulb in cabin_lamp_meshes:
+		bulb.material_override = mat_lamp_warm if lights_active else mat_off_lamp
+	if cabin_lights_switch_mesh:
+		cabin_lights_switch_mesh.material_override = mat_blue_glow if lights_active else mat_off_lamp
+	if headlight_switch_mesh:
+		headlight_switch_mesh.material_override = mat_lamp_warm if (train_systems.headlight_on and power_ok) else mat_off_lamp
+	if dynamo_switch_mesh:
+		dynamo_switch_mesh.material_override = mat_amber_glow if (train_systems.dynamo_on and not train_systems.fuse_blown) else mat_off_lamp
 
 	# Экран телеметрии в рубке
 	if console_screen:
