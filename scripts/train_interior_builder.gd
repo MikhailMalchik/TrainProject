@@ -18,6 +18,8 @@ var firebox_light: OmniLight3D
 var headlight_spot: SpotLight3D
 var water_sight_bar_cab: MeshInstance3D
 var water_sight_bar_boiler: MeshInstance3D
+var coal_chute_bin: Dictionary = {}
+var coal_tender_bin: Dictionary = {}
 var turret_ring: Node3D
 var turret_status_label: Label3D
 var upper_turret_pivot: Node3D
@@ -243,22 +245,31 @@ func _build_zone1_control_cab() -> void:
 	_add_box(self, Vector3(-2.15, 0.48, -3.7), Vector3(0.92, 0.96, 2.1), mats.mat_console_panel, true)
 	_add_box(self, Vector3(2.15, 0.48, -3.55), Vector3(0.92, 0.96, 2.4), mats.mat_console_panel, true)
 
-	# Реальный зелёно-янтарный ЭЛТ-экран со схемой путей + текстовая телеметрия поверх!
-	_add_box(self, Vector3(0.28, 1.18, -5.3), Vector3(0.76, 0.30, 0.06), mats.mat_steel_rib, false)
-	_add_box(self, Vector3(0.28, 1.18, -5.265), Vector3(0.68, 0.23, 0.015), mats.mat_crt_screen, false)
-	console_screen = _add_label3d(Vector3(-0.72, 1.18, -5.27), 0.0, "ИНИЦИАЛИЗАЦИЯ...", 16, Color(0.42, 1.0, 0.55))
+	# Реальный зелёно-янтарный ЭЛТ-экран со схемой путей + чистый дисплей телеметрии в рамке (выше крана тормоза!)
+	_add_box(self, Vector3(0.32, 1.19, -5.3), Vector3(0.76, 0.30, 0.06), mats.mat_steel_rib, false)
+	_add_box(self, Vector3(0.32, 1.19, -5.265), Vector3(0.68, 0.23, 0.015), mats.mat_crt_screen, false)
+	_add_box(self, Vector3(-0.56, 1.24, -5.3), Vector3(0.84, 0.28, 0.05), mats.mat_steel_rib, false)
+	console_screen = _add_label3d(Vector3(-0.56, 1.24, -5.27), 0.0, "ИНИЦИАЛИЗАЦИЯ...", 14, Color(0.45, 0.98, 0.56))
 
-	# Аналоговые манометры с живыми стрелками на передней приборной стене (как на концепте!)
-	needle_pressure = PropFactory.build_analog_gauge(self, Vector3(-1.68, 1.18, -5.28), Vector3.ZERO, 0.14, mats)
-	needle_speed = PropFactory.build_analog_gauge(self, Vector3(-1.35, 1.18, -5.28), Vector3.ZERO, 0.14, mats)
-	needle_battery = PropFactory.build_analog_gauge(self, Vector3(1.08, 1.18, -5.28), Vector3.ZERO, 0.14, mats)
-	PropFactory.build_analog_gauge(self, Vector3(-1.55, 2.38, -5.84), Vector3.ZERO, 0.15, mats)
-	PropFactory.build_analog_gauge(self, Vector3(1.55, 2.38, -5.84), Vector3.ZERO, 0.15, mats)
+	# Реалистичные аналоговые манометры с чёткими русскими шкалами и живыми стрелками!
+	needle_pressure = PropFactory.build_analog_gauge(self, Vector3(-1.70, 1.20, -5.27), Vector3.ZERO, 0.155, mats, mats.mat_gauge_pressure)
+	needle_speed = PropFactory.build_analog_gauge(self, Vector3(-1.31, 1.20, -5.27), Vector3.ZERO, 0.155, mats, mats.mat_gauge_speed)
+	needle_battery = PropFactory.build_analog_gauge(self, Vector3(1.06, 1.20, -5.27), Vector3.ZERO, 0.155, mats, mats.mat_gauge_voltage)
+	PropFactory.build_analog_gauge(self, Vector3(-1.55, 2.38, -5.84), Vector3.ZERO, 0.16, mats, mats.mat_gauge_pressure)
+	PropFactory.build_analog_gauge(self, Vector3(1.55, 2.38, -5.84), Vector3.ZERO, 0.16, mats, mats.mat_gauge_speed)
 
 	# Индикаторные сигнальные лампы на приборной панели
-	pressure_lamp = PropFactory.add_sphere(self, Vector3(-1.68, 0.99, -5.27), 0.036, mats.mat_green_glow)
-	water_lamp = PropFactory.add_sphere(self, Vector3(-1.35, 0.99, -5.27), 0.036, mats.mat_green_glow)
-	power_lamp = PropFactory.add_sphere(self, Vector3(1.08, 0.99, -5.27), 0.036, mats.mat_green_glow)
+	pressure_lamp = PropFactory.add_sphere(self, Vector3(-1.70, 0.99, -5.27), 0.032, mats.mat_green_glow)
+	water_lamp = PropFactory.add_sphere(self, Vector3(-1.31, 0.99, -5.27), 0.032, mats.mat_green_glow)
+	power_lamp = PropFactory.add_sphere(self, Vector3(1.06, 0.99, -5.27), 0.032, mats.mat_green_glow)
+
+	# Дополнительный рельеф старой рубки: горизонтальный бронепояс, распредкоробки с кабелями на правой и левой стенах!
+	_add_box(self, Vector3(-2.65, 2.32, -2.0), Vector3(0.08, 0.14, 7.6), mats.mat_steel_rib, false)
+	_add_box(self, Vector3(2.65, 2.32, -2.0), Vector3(0.08, 0.14, 7.6), mats.mat_steel_rib, false)
+	_add_box(self, Vector3(2.62, 1.95, -0.6), Vector3(0.14, 0.42, 0.36), mats.mat_armor_mid, false)
+	PropFactory.add_cyl(self, Vector3(2.64, 2.6, -0.6), 0.025, 0.025, 1.2, mats.mat_steel_rib)
+	_add_box(self, Vector3(-2.62, 1.85, -0.8), Vector3(0.12, 0.52, 0.48), mats.mat_armor_mid, false)
+	PropFactory.add_cyl(self, Vector3(-2.64, 2.6, -0.8), 0.03, 0.03, 1.3, mats.mat_copper)
 
 	# Настоящие многодетальные органы управления на пульте:
 	throttle_handle = PropFactory.build_notched_lever(
@@ -328,9 +339,9 @@ func _build_zone2_boiler_firebox() -> void:
 	_add_box(self, Vector3(-1.75, 1.08, 7.71), Vector3(1.85, 1.0, 1.98), mats.mat_boiler_soot, true)     # Задняя колонна
 	_add_box(self, Vector3(-2.28, 1.08, 6.0), Vector3(0.78, 1.0, 1.44), mats.mat_boiler_soot, true)      # Задняя стенка за топкой
 
-	# Медная арматура и манометр котла над топкой
+	# Медная арматура и крупный реалистичный манометр давления пара котла над топкой
 	PropFactory.add_cyl(self, Vector3(-0.78, 2.25, 6.0), 0.055, 0.055, 4.6, mats.mat_copper, Vector3(90, 0, 0))
-	needle_boiler_psi = PropFactory.build_analog_gauge(self, Vector3(-0.76, 2.38, 6.0), Vector3(0, 90, 0), 0.18, mats)
+	needle_boiler_psi = PropFactory.build_analog_gauge(self, Vector3(-0.76, 2.38, 6.0), Vector3(0, 90, 0), 0.21, mats, mats.mat_gauge_pressure)
 
 	# Глубокая двухстворчатая чугунная топка с 3D-камерой, колосниками и 2 рядами углей!
 	firebox_light = PropFactory.build_firebox(self, Vector3(-0.78, 1.05, 6.0), mats, "firebox")
@@ -343,9 +354,9 @@ func _build_zone2_boiler_firebox() -> void:
 	# Красный 3D-вентиль продувки котла
 	PropFactory.build_handwheel(self, Vector3(-0.76, 1.25, 7.65), 0.24, Vector3(0, 0, -90), mats.mat_red_valve, mats, "blowdown_valve", "Вентиль продувки котла", "[E/ЛКМ] Сбросить избыточное давление")
 
-	# Угольный лоток котельной справа с 3D-углём и лопатой!
-	PropFactory.build_coal_bunker_and_shovel(self, Vector3(1.92, 0.68, 6.2), 3.1, mats, "coal_bunker", "Угольный лоток и лопата", "[E/ЛКМ] Набрать уголь на лопату", true)
-	_add_label3d(Vector3(2.45, 2.15, 6.2), -90.0, "ЛОТОК ПОДАЧИ УГЛЯ", 22)
+	# Полноценный полый ящик-бункер угля справа (видно, как уровень угля реально убывает!)
+	coal_chute_bin = PropFactory.build_coal_bunker_and_shovel(self, Vector3(1.94, 0.0, 6.2), 3.1, mats, "coal_bunker", "Ящик с углём и лопата", "[E/ЛКМ] Набрать уголь на лопату", true)
+	_add_label3d(Vector3(2.45, 2.15, 6.2), -90.0, "ЯЩИК С УГЛЁМ (КОТЕЛЬНАЯ)", 22)
 
 	# Кочерга и грабли для прочистки шлака
 	PropFactory.build_slag_poker(self, Vector3(2.55, 1.25, 3.8), mats, "slag_poker")
@@ -614,7 +625,7 @@ func _build_zone5_living_quarters() -> void:
 # ОТСЕК 6: ТЕНДЕР-СКЛАД И ШЛЮЗ ВЫХОДА
 # ==============================================================================
 func _build_zone6_tender_airlock() -> void:
-	PropFactory.build_coal_bunker_and_shovel(self, Vector3(-1.75, 0.85, 44.5), 4.2, mats, "main_coal_transfer", "Главный угольный бункер тендера", "[E/ЛКМ] Перегрузить +20 лопат в котельную", false)
+	coal_tender_bin = PropFactory.build_coal_bunker_and_shovel(self, Vector3(-1.82, 0.0, 44.5), 4.2, mats, "main_coal_transfer", "Главный угольный ящик тендера", "[E/ЛКМ] Перегрузить +20 лопат в котельную", false)
 	_add_label3d(Vector3(-2.5, 2.45, 44.5), 90.0, "ГЛАВНЫЙ УГОЛЬНЫЙ БУНКЕР", 22)
 
 	PropFactory.build_water_tank(self, Vector3(-1.75, 0.0, 49.0), mats, "water_tank_valve")
@@ -718,6 +729,24 @@ func _build_exterior_scroller() -> void:
 		passing_poles.append(sleeper)
 
 
+func _update_coal_bin(bin_data: Dictionary, fill_ratio: float, show_shovel: bool, delta: float) -> void:
+	if bin_data.is_empty():
+		return
+	var pile: Node3D = bin_data["pile"]
+	var shovel: Node3D = bin_data["shovel"]
+	if shovel:
+		shovel.visible = show_shovel
+	if pile:
+		if fill_ratio <= 0.001:
+			pile.visible = false
+		else:
+			pile.visible = true
+			var target_y := lerpf(-0.40, 0.34, fill_ratio)
+			var target_sy := lerpf(0.14, 1.0, fill_ratio)
+			pile.position.y = lerpf(pile.position.y, target_y, 6.0 * delta)
+			pile.scale.y = lerpf(pile.scale.y, target_sy, 6.0 * delta)
+
+
 func _update_switch(sw: Dictionary, is_on: bool, on_mat: Material, delta: float) -> void:
 	if sw.is_empty():
 		return
@@ -740,18 +769,22 @@ func _process(delta: float) -> void:
 	if brake_handle:
 		brake_handle.rotation_degrees.y = lerpf(brake_handle.rotation_degrees.y, lerpf(-35.0, 45.0, train_systems.brake), 8.0 * delta)
 
-	# Живые стрелки аналоговых манометров!
+	# Живые стрелки аналоговых манометров (точное соответствие шкалам 0..16 бар, 0..80 км/ч, 0..100%)!
 	var psi_ang := lerpf(130.0, -130.0, clampf(train_systems.steam_pressure / 16.0, 0.0, 1.0))
 	if needle_pressure:
 		needle_pressure.rotation_degrees.z = lerpf(needle_pressure.rotation_degrees.z, psi_ang, 6.0 * delta)
 	if needle_boiler_psi:
 		needle_boiler_psi.rotation_degrees.z = lerpf(needle_boiler_psi.rotation_degrees.z, psi_ang, 6.0 * delta)
 	if needle_speed:
-		var spd_ang := lerpf(130.0, -130.0, clampf(absf(train_systems.speed_kmh) / 75.0, 0.0, 1.0))
+		var spd_ang := lerpf(130.0, -130.0, clampf(absf(train_systems.speed_kmh) / 80.0, 0.0, 1.0))
 		needle_speed.rotation_degrees.z = lerpf(needle_speed.rotation_degrees.z, spd_ang, 6.0 * delta)
 	if needle_battery:
 		var bat_ang := lerpf(130.0, -130.0, clampf(train_systems.battery_charge / 100.0, 0.0, 1.0))
 		needle_battery.rotation_degrees.z = lerpf(needle_battery.rotation_degrees.z, bat_ang, 6.0 * delta)
+
+	# Визуальный расход угля в обоих ящиках (насыпь реально опускается до пустого дна и снова наполняется при перегрузке!)
+	_update_coal_bin(coal_chute_bin, clampf(float(train_systems.coal_chute) / 35.0, 0.0, 1.0), not train_systems.player_holding_coal, delta)
+	_update_coal_bin(coal_tender_bin, clampf(float(train_systems.coal_tender_reserve) / 120.0, 0.0, 1.0), true, delta)
 
 	# Бронешторки рубки
 	var target_shutter_y := 1.72 if train_systems.shutters_closed else 2.26

@@ -161,22 +161,79 @@ static func build_caged_lamp(parent: Node3D, pos: Vector3, energy: float, mats: 
 	lights_arr.append(light)
 
 
-# 2. Аналоговый манометр с латунным ободом и живой стрелкой
-static func build_analog_gauge(parent: Node3D, pos: Vector3, rot_deg: Vector3, radius: float, mats: ProceduralMaterials) -> Node3D:
+# Создаёт круглый 32-сегментный диск с идеальной 1:1 планарной UV-развёрткой (0..1) для циферблатов!
+static func _make_disk_mesh(radius: float, segments: int = 32) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(segments):
+		var a0 := float(i) * (TAU / float(segments))
+		var a1 := float(i + 1) * (TAU / float(segments))
+		var c0 := cos(a0)
+		var s0 := sin(a0)
+		var c1 := cos(a1)
+		var s1 := sin(a1)
+
+		st.set_normal(Vector3(0, 0, 1))
+		st.set_uv(Vector2(0.5, 0.5))
+		st.add_vertex(Vector3(0, 0, 0))
+
+		st.set_normal(Vector3(0, 0, 1))
+		st.set_uv(Vector2(0.5 + 0.49 * c0, 0.5 - 0.49 * s0))
+		st.add_vertex(Vector3(c0 * radius, s0 * radius, 0))
+
+		st.set_normal(Vector3(0, 0, 1))
+		st.set_uv(Vector2(0.5 + 0.49 * c1, 0.5 - 0.49 * s1))
+		st.add_vertex(Vector3(c1 * radius, s1 * radius, 0))
+	return st.commit()
+
+
+# 2. Реалистичный аналоговый манометр (гладкий 32-гранный латунный корпус, 1:1 UV-циферблат с цифрами, точная стрелка с противовесом!)
+static func build_analog_gauge(parent: Node3D, pos: Vector3, rot_deg: Vector3, radius: float, mats: ProceduralMaterials, dial_mat: Material = null) -> Node3D:
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation_degrees = rot_deg
 	parent.add_child(root)
-	# Корпус манометра
-	add_cyl(root, Vector3(0, 0, -0.03), radius, radius * 1.05, 0.07, mats.mat_brass, Vector3(90, 0, 0))
-	# Светящийся циферблат
-	add_cyl(root, Vector3(0, 0, 0.008), radius * 0.88, radius * 0.88, 0.008, mats.mat_gauge_face, Vector3(90, 0, 0))
-	# Стрелка (крутится по оси Z)
+
+	# Гладкий 32-сегментный корпус манометра
+	var body_mi := MeshInstance3D.new()
+	var bcyl := CylinderMesh.new()
+	bcyl.top_radius = radius
+	bcyl.bottom_radius = radius * 1.06
+	bcyl.height = 0.08
+	bcyl.radial_segments = 32
+	body_mi.mesh = bcyl
+	body_mi.material_override = mats.mat_steel_rib
+	body_mi.position = Vector3(0, 0, -0.036)
+	body_mi.rotation_degrees = Vector3(90, 0, 0)
+	root.add_child(body_mi)
+
+	# Гладкий латунный обод-безель (TorusMesh 28 сегментов)
+	var bezel_mi := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = radius * 0.87
+	tor.outer_radius = radius * 1.04
+	tor.rings = 28
+	tor.ring_segments = 12
+	bezel_mi.mesh = tor
+	bezel_mi.material_override = mats.mat_brass
+	bezel_mi.position = Vector3(0, 0, 0.012)
+	bezel_mi.rotation_degrees = Vector3(90, 0, 0)
+	root.add_child(bezel_mi)
+
+	# Идеально отмапленный круглый циферблат (утоплен внутрь обода!)
+	var face_mi := MeshInstance3D.new()
+	face_mi.mesh = _make_disk_mesh(radius * 0.90, 32)
+	face_mi.material_override = dial_mat if dial_mat != null else mats.mat_gauge_pressure
+	face_mi.position = Vector3(0, 0, 0.006)
+	root.add_child(face_mi)
+
+	# Тонкая профилированная стрелка с противовесом и латунной осью
 	var needle := Node3D.new()
-	needle.position = Vector3(0, 0, 0.018)
+	needle.position = Vector3(0, 0, 0.015)
 	root.add_child(needle)
-	add_box(needle, Vector3(0, radius * 0.34, 0), Vector3(0.012, radius * 0.72, 0.008), mats.mat_red_valve)
-	add_cyl(needle, Vector3.ZERO, 0.018, 0.018, 0.012, mats.mat_steel_rib, Vector3(90, 0, 0))
+	add_box(needle, Vector3(0, radius * 0.34, 0), Vector3(radius * 0.055, radius * 0.72, 0.006), mats.mat_red_valve)
+	add_box(needle, Vector3(0, -radius * 0.14, 0), Vector3(radius * 0.09, radius * 0.24, 0.006), mats.mat_coal)
+	add_cyl(needle, Vector3(0, 0, 0.004), radius * 0.11, radius * 0.12, 0.014, mats.mat_brass, Vector3(90, 0, 0))
 	return needle
 
 
@@ -348,28 +405,60 @@ static func build_firebox(parent: Node3D, pos: Vector3, mats: ProceduralMaterial
 	return fire_light
 
 
-# 10. Угольный бункер-лоток с кусками угля и стоящей лопатой
-static func build_coal_bunker_and_shovel(parent: Node3D, pos: Vector3, size_z: float, mats: ProceduralMaterials, action_id: String, display_name: String, hint: String, face_left: bool = true) -> void:
+# 10. Полноценный полый стальной ящик-бункер с углём, уровень которого РЕАЛЬНО уменьшается по мере расхода!
+static func build_coal_bunker_and_shovel(parent: Node3D, pos: Vector3, size_z: float, mats: ProceduralMaterials, action_id: String, display_name: String, hint: String, face_left: bool = true) -> Dictionary:
 	var dir := -1.0 if face_left else 1.0
-	var inter := make_interactable(parent, pos, Vector3(1.35, 1.35, size_z), action_id, display_name, hint)
-	# Наклонный стальной лоток бункера
-	add_box(inter, Vector3(0, -0.25, 0), Vector3(1.25, 0.85, size_z), mats.mat_armor_mid, true)
-	add_box(inter, Vector3(dir * 0.58, 0.24, 0), Vector3(0.08, 0.42, size_z), mats.mat_steel_rib)
-	# Куча 3D-глыб чёрного угля
-	for i in range(14):
-		var cz := lerpf(-size_z * 0.4, size_z * 0.4, float(i) / 13.0)
-		var cx := sin(float(i) * 2.3) * 0.32
-		var cy := 0.22 + cos(float(i) * 1.7) * 0.08
-		var chunk := add_box(inter, Vector3(cx, cy, cz), Vector3(0.28, 0.22, 0.3), mats.mat_coal)
-		chunk.rotation_degrees = Vector3(i * 23, i * 41, i * 19)
-	# Настоящая угольная лопата, прислонённая к бункеру!
+	var bin_w := 1.28
+	var bin_h := 1.08
+	var wall_t := 0.08
+	# pos.y — уровень пола (0.0)!
+	var inter := make_interactable(parent, pos + Vector3(0, bin_h * 0.5, 0), Vector3(bin_w + 0.16, bin_h + 0.25, size_z + 0.1), action_id, display_name, hint)
+
+	# 4 реальных толстых стенки полого стального ящика + дно + уголки жёсткости
+	# Дно ящика (лежит на полу)
+	add_box(inter, Vector3(0, -bin_h * 0.5 + 0.04, 0), Vector3(bin_w, 0.08, size_z), mats.mat_boiler_soot, true)
+	# Задняя высокая стенка (к борту вагона)
+	add_box(inter, Vector3(-dir * (bin_w * 0.5 - wall_t * 0.5), 0.05, 0), Vector3(wall_t, bin_h + 0.1, size_z), mats.mat_boiler_soot, true)
+	# Передняя стенка-бортик (чуть ниже, чтобы сверху и сбоку было отлично видно уровень угля внутри!)
+	add_box(inter, Vector3(dir * (bin_w * 0.5 - wall_t * 0.5), -0.14, 0), Vector3(wall_t, bin_h - 0.28, size_z), mats.mat_armor_mid, true)
+	# Два боковых торца ящика
+	add_box(inter, Vector3(0, 0.0, -size_z * 0.5 + wall_t * 0.5), Vector3(bin_w, bin_h, wall_t), mats.mat_armor_mid, true)
+	add_box(inter, Vector3(0, 0.0, size_z * 0.5 - wall_t * 0.5), Vector3(bin_w, bin_h, wall_t), mats.mat_armor_mid, true)
+	# Стальная обвязка по верхним кромкам и угловые стойки
+	add_box(inter, Vector3(dir * (bin_w * 0.5 - wall_t * 0.5), bin_h * 0.5 - 0.28, 0), Vector3(wall_t + 0.04, 0.05, size_z + 0.04), mats.mat_steel_rib)
+	for sx in [-bin_w * 0.5, bin_w * 0.5]:
+		for sz in [-size_z * 0.5, size_z * 0.5]:
+			add_box(inter, Vector3(sx, 0.0, sz), Vector3(0.09, bin_h + 0.02, 0.09), mats.mat_steel_rib)
+
+	# ДИНАМИЧЕСКАЯ НАСЫПЬ УГЛЯ ВНУТРИ ЯЩИКА (опускается и убывает при каждом наборе лопаты!)
+	var coal_pile := Node3D.new()
+	coal_pile.position = Vector3(0, 0.34, 0)
+	inter.add_child(coal_pile)
+
+	# Базовая толща угля (растягивается/сжимается вниз к дну ящика)
+	add_box(coal_pile, Vector3(0, -0.36, 0), Vector3(bin_w - wall_t * 2.2, 0.72, size_z - wall_t * 2.2), mats.mat_coal)
+	# 24 объёмных граненых куска угля сверху насыпи
+	var cols := 3
+	var rows := 8
+	for r in range(rows):
+		for c in range(cols):
+			var idx := r * cols + c
+			var cz := lerpf(-size_z * 0.42, size_z * 0.42, float(r) / float(rows - 1))
+			var cx := lerpf(-(bin_w * 0.32), (bin_w * 0.32), float(c) / float(cols - 1))
+			var mound := (1.0 - absf(cx) / (bin_w * 0.5)) * 0.14 + sin(float(idx) * 1.9) * 0.05
+			var chunk := add_box(coal_pile, Vector3(cx, 0.02 + mound, cz), Vector3(0.30, 0.22, 0.32), mats.mat_coal)
+			chunk.rotation_degrees = Vector3(idx * 23, idx * 41, idx * 17)
+
+	# Угольная лопата, прислонённая сбоку к ящику (исчезает с подставки, когда игрок держит её с углём!)
 	var shovel := Node3D.new()
-	shovel.position = Vector3(dir * 0.72, -0.05, size_z * 0.38)
-	shovel.rotation_degrees = Vector3(12, 0, dir * -14)
+	shovel.position = Vector3(dir * (bin_w * 0.5 + 0.14), 0.02, size_z * 0.36)
+	shovel.rotation_degrees = Vector3(8, 0, dir * -12)
 	inter.add_child(shovel)
-	add_box(shovel, Vector3(0, -0.45, 0), Vector3(0.03, 0.34, 0.28), mats.mat_steel_rib) # Совок лопаты
-	add_cyl(shovel, Vector3(0, 0.15, 0), 0.022, 0.024, 0.95, mats.mat_wood)             # Черенок
-	add_box(shovel, Vector3(0, 0.65, 0), Vector3(0.03, 0.04, 0.16), mats.mat_steel_rib) # D-ручка
+	add_box(shovel, Vector3(0, -0.38, 0), Vector3(0.03, 0.32, 0.26), mats.mat_steel_rib)
+	add_cyl(shovel, Vector3(0, 0.22, 0), 0.022, 0.024, 0.96, mats.mat_wood)
+	add_box(shovel, Vector3(0, 0.72, 0), Vector3(0.03, 0.04, 0.16), mats.mat_steel_rib)
+
+	return {"pile": coal_pile, "shovel": shovel}
 
 
 # 11. Кочерга на настенном крюке

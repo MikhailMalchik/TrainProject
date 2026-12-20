@@ -38,12 +38,18 @@ var mat_blue_glow: StandardMaterial3D
 var mat_off_lamp: StandardMaterial3D
 
 var mat_gauge_face: StandardMaterial3D
+var mat_gauge_pressure: StandardMaterial3D
+var mat_gauge_speed: StandardMaterial3D
+var mat_gauge_voltage: StandardMaterial3D
 var mat_crt_screen: StandardMaterial3D
 var mat_route_map: StandardMaterial3D
 var mat_paper_orders: StandardMaterial3D
 
 
 func _init() -> void:
+	var cab_alb := _load_tex("res://assets/textures/cab_interior/cab_wall_albedo.png")
+	var cab_nrm := _load_tex("res://assets/textures/cab_interior/cab_wall_normal.png")
+	var cab_rgh := _load_tex("res://assets/textures/cab_interior/cab_wall_roughness.png")
 	var gun_alb := _load_tex("res://assets/textures/kitbash_rivets_plaques/gunmetal_albedo.png")
 	var gun_nrm := _load_tex("res://assets/textures/kitbash_rivets_plaques/gunmetal_normal.png")
 	var brs_alb := _load_tex("res://assets/textures/kitbash_rivets_plaques/brass_albedo.png")
@@ -65,14 +71,23 @@ func _init() -> void:
 	var map_tex := _gen_route_map_tex(256)
 	var paper_tex := _gen_paper_orders_tex(128)
 
-	# Мягкие матово-сатиновые материалы (specular 0.2..0.35, roughness 0.78..0.92 — без жёстких зеркальных бликов!)
-	if gun_alb != null:
+	# Стены старой рубки: уникальная 1024x1024 PBR-текстура со швами, ржавчиной, потёками и неровностями (без однообразной плитки!)
+	if cab_alb != null:
+		mat_armor_riveted = _make_soft_pbr(cab_alb, cab_nrm, Color(1.05, 1.03, 1.0), 0.34, 0.92, 0.24, Vector3(0.32, 0.30, 0.32), true)
+		if cab_rgh != null:
+			mat_armor_riveted.roughness_texture = cab_rgh
+		if cab_nrm != null:
+			mat_armor_riveted.normal_scale = 1.15
+	elif gun_alb != null:
 		mat_armor_riveted = _make_soft_pbr(gun_alb, gun_nrm, Color(0.78, 0.80, 0.85), 0.34, 0.84, 0.25, Vector3(0.45, 0.45, 0.45), true)
+	else:
+		mat_armor_riveted = _make_soft_pbr(armor_tex, null, Color.WHITE, 0.32, 0.84, 0.24, Vector3(2.2, 1.8, 2.2), true)
+
+	if gun_alb != null:
 		mat_armor_mid = _make_soft_pbr(gun_alb, gun_nrm, Color(0.95, 0.98, 1.02), 0.32, 0.80, 0.28, Vector3(0.55, 0.55, 0.55), true)
 		mat_steel_rib = _make_soft_pbr(gun_alb, gun_nrm, Color(0.64, 0.66, 0.70), 0.42, 0.76, 0.30, Vector3(0.75, 0.75, 0.75), true)
 		mat_ceiling_dark = _make_soft_pbr(gun_alb, gun_nrm, Color(0.55, 0.57, 0.60), 0.20, 0.92, 0.14, Vector3(0.5, 0.5, 0.5), true)
 	else:
-		mat_armor_riveted = _make_soft_pbr(armor_tex, null, Color.WHITE, 0.32, 0.84, 0.24, Vector3(2.2, 1.8, 2.2), true)
 		mat_armor_mid = _make_soft_pbr(armor_tex, null, Color(1.15, 1.15, 1.15), 0.30, 0.80, 0.26, Vector3(1.5, 1.5, 1.5), true)
 		mat_steel_rib = _make_mat(Color(0.17, 0.18, 0.2), 0.42, 0.76, 0.28)
 		mat_ceiling_dark = _make_mat(Color(0.11, 0.12, 0.13), 0.18, 0.92, 0.14)
@@ -122,12 +137,14 @@ func _init() -> void:
 	mat_blue_glow = _make_emissive(Color(0.24, 0.68, 1.0), 2.0)
 	mat_off_lamp = _make_mat(Color(0.14, 0.14, 0.15), 0.18, 0.55, 0.20)
 
-	mat_gauge_face = StandardMaterial3D.new()
-	mat_gauge_face.albedo_texture = gauge_tex
-	mat_gauge_face.emission_enabled = true
-	mat_gauge_face.emission_texture = gauge_tex
-	mat_gauge_face.emission_energy_multiplier = 0.65
-	mat_gauge_face.roughness = 0.42
+	var g_pres := _load_tex("res://assets/textures/gauges/gauge_pressure.png")
+	var g_spd := _load_tex("res://assets/textures/gauges/gauge_speed.png")
+	var g_volt := _load_tex("res://assets/textures/gauges/gauge_voltage.png")
+
+	mat_gauge_pressure = _make_dial_mat(g_pres if g_pres != null else gauge_tex)
+	mat_gauge_speed = _make_dial_mat(g_spd if g_spd != null else gauge_tex)
+	mat_gauge_voltage = _make_dial_mat(g_volt if g_volt != null else gauge_tex)
+	mat_gauge_face = mat_gauge_pressure
 
 	mat_crt_screen = StandardMaterial3D.new()
 	mat_crt_screen.albedo_texture = crt_tex
@@ -145,6 +162,17 @@ func _init() -> void:
 	mat_paper_orders.albedo_texture = paper_tex
 	mat_paper_orders.roughness = 0.90
 	mat_paper_orders.metallic_specular = 0.10
+
+
+func _make_dial_mat(tex: Texture2D) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.emission_enabled = true
+	m.emission_texture = tex
+	m.emission_energy_multiplier = 0.42
+	m.roughness = 0.32
+	m.metallic_specular = 0.22
+	return m
 
 
 func _make_mat(col: Color, metal: float, rough: float, spec: float = 0.25) -> StandardMaterial3D:
